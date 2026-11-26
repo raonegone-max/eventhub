@@ -1,20 +1,70 @@
+
 const express = require("express");
+
 const router = express.Router();
-const { authUser } = require("../middlewares/auth.middleware");
-const { isOrganizer } = require("../middlewares/role.middleware");
-const { validateObjectId, validateRSVPBody } = require("../middlewares/validate.middleware");
-const { createRSVP, cancelRSVP, getMyRSVPs, getEventAttendees, checkInRSVP } = require("../controllers/rsvp.controller");
 
-router.post("/", authUser, validateRSVPBody, createRSVP);
+const { authUser } =
+    require("../middlewares/auth.middleware");
 
-router.delete("/:eventId", authUser, validateObjectId('eventId'), cancelRSVP);
+const { isOrganizer } =
+    require("../middlewares/role.middleware");
 
-router.get("/my", authUser, getMyRSVPs);
+const {
+    validateObjectId,
+    validateRSVPBody
+} = require("../middlewares/validate.middleware");
 
-router.get("/attendees/:eventId", authUser, validateObjectId('eventId'), getEventAttendees);
+const {
+    createRSVP,
+    cancelRSVP,
+    getMyRSVPs,
+    getEventAttendees,
+    checkInRSVP
+} = require("../controllers/rsvp.controller");
 
-// no id validation here on purpose: checkInRSVP already returns a friendly
-// "This QR code isn't a valid pass." for malformed ids, which the scanner shows
-router.post("/checkin/:rsvpId", authUser, isOrganizer, checkInRSVP);
+// CREATE RSVP
+
+router.post(
+    "/",
+    authUser,
+    validateRSVPBody,
+    createRSVP
+);
+
+// CANCEL RSVP
+
+router.delete(
+    "/:eventId",
+    authUser,
+    validateObjectId('eventId'),
+    cancelRSVP
+);
+
+// GET MY RSVPS
+
+router.get(
+    "/my",
+    authUser,
+    getMyRSVPs
+);
+
+// VIEW EVENT ATTENDEES
+
+router.get(
+    "/attendees/:eventId",
+    authUser,
+    isOrganizer,
+    validateObjectId('eventId'),
+    getEventAttendees
+);
+
+// QR CHECK-IN
+
+router.post(
+    "/checkin/:rsvpId",
+    authUser,
+    isOrganizer,
+    checkInRSVP
+);
 
 module.exports = router;

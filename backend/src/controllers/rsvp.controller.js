@@ -1,5 +1,15 @@
+
 const rsvpModel = require('../models/RSVP.model')
 const eventModel = require('../models/event.model')
+
+// Event dates are stored at midnight UTC.
+// Keep the existing 24-hour grace period.
+const EVENT_EXPIRY_GRACE_PERIOD = 24 * 60 * 60 * 1000
+
+function isEventExpired(eventDate) {
+    return new Date(eventDate).getTime() <
+        Date.now() - EVENT_EXPIRY_GRACE_PERIOD
+}
 
 async function createRSVP(req, res) {
     try {
@@ -13,18 +23,13 @@ async function createRSVP(req, res) {
             })
         }
 
-        // events are stored as a bare date (midnight UTC), so give a 24h grace
-        // period — otherwise an event happening today would count as "past"
-        // from early morning onwards
-        if (event.date.getTime() < Date.now() - 24 * 60 * 60 * 1000) {
+        // AUTOMATIC EXPIRY CHECK
+        if (isEventExpired(event.date)) {
             return res.status(400).json({
-                message: "This event has already taken place"
+                message: "This event has already taken place. Registration is closed."
             })
         }
 
-        // check for an existing RSVP document (going OR cancelled) for this event+user pair.
-        // the unique index only allows ONE such document to ever exist, so we must reuse
-        // it rather than trying to create a fresh one every time.
         const existingRSVP = await rsvpModel.findOne({
             event: eventId,
             user: req.user.id
@@ -36,7 +41,6 @@ async function createRSVP(req, res) {
             })
         }
 
-        // capacity check — only matters if a limit is actually set
         if (event.capacity !== null) {
             const goingCount = await rsvpModel.countDocuments({
                 event: eventId,
@@ -53,10 +57,9 @@ async function createRSVP(req, res) {
         let rsvp
 
         if (existingRSVP) {
-            // they had cancelled before — flip the same document back to 'going'
-            // instead of inserting a new one (which the unique index would reject anyway)
             existingRSVP.status = 'going'
             rsvp = await existingRSVP.save()
+
         } else {
             rsvp = await rsvpModel.create({
                 event: eventId,
@@ -70,13 +73,14 @@ async function createRSVP(req, res) {
         })
 
     } catch (err) {
-        // fallback safety net — shouldn't normally hit this now, but kept in case
-        // of a race condition between two simultaneous requests
+
         if (err.code === 11000) {
             return res.status(400).json({
                 message: "You have already RSVP'd to this event"
             })
         }
+
+        console.error(err)
 
         res.status(500).json({
             message: "Something went wrong while creating the RSVP"
@@ -100,6 +104,7 @@ async function cancelRSVP(req, res) {
         }
 
         rsvp.status = 'cancelled'
+
         await rsvp.save()
 
         res.status(200).json({
@@ -108,6 +113,8 @@ async function cancelRSVP(req, res) {
         })
 
     } catch (err) {
+        console.error(err)
+
         res.status(500).json({
             message: "Something went wrong while cancelling the RSVP"
         })
@@ -126,6 +133,8 @@ async function getMyRSVPs(req, res) {
         })
 
     } catch (err) {
+        console.error(err)
+
         res.status(500).json({
             message: "Something went wrong while fetching your RSVPs"
         })
@@ -144,7 +153,6 @@ async function getEventAttendees(req, res) {
             })
         }
 
-        // only the organizer who owns this event can see the attendee list
         if (event.organizer.toString() !== req.user.id) {
             return res.status(403).json({
                 message: "You are not allowed to view attendees for this event"
@@ -161,6 +169,8 @@ async function getEventAttendees(req, res) {
         })
 
     } catch (err) {
+        console.error(err)
+
         res.status(500).json({
             message: "Something went wrong while fetching attendees"
         })
@@ -171,7 +181,9 @@ async function checkInRSVP(req, res) {
     try {
         const { rsvpId } = req.params
 
-        const rsvp = await rsvpModel.findById(rsvpId).populate('event').populate('user', 'name email')
+        const rsvp = await rsvpModel.findById(rsvpId)
+            .populate('event')
+            .populate('user', 'name email')
 
         if (!rsvp) {
             return res.status(404).json({
@@ -191,6 +203,13 @@ async function checkInRSVP(req, res) {
             })
         }
 
+        // AUTOMATIC EXPIRY CHECK
+        if (isEventExpired(rsvp.event.date)) {
+            return res.status(400).json({
+                message: "This event has already ended. Check-in is closed."
+            })
+        }
+
         if (rsvp.status !== 'going') {
             return res.status(400).json({
                 message: `${rsvp.user.name}'s RSVP was cancelled — not valid for entry.`
@@ -205,10 +224,12 @@ async function checkInRSVP(req, res) {
 
         rsvp.checkedIn = true
         rsvp.checkedInAt = new Date()
+
         await rsvp.save()
 
         res.status(200).json({
             message: `${rsvp.user.name} checked in successfully!`,
+
             attendee: {
                 name: rsvp.user.name,
                 email: rsvp.user.email,
@@ -218,6 +239,8 @@ async function checkInRSVP(req, res) {
         })
 
     } catch (err) {
+        console.error(err)
+
         res.status(400).json({
             message: "This QR code isn't a valid pass."
         })

@@ -1,297 +1,462 @@
+
+const { publicUser, effectiveRole } = require('../utils/access');
 const userModel = require('../models/user.model');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const tokenBlacklistModel = require("../models/blacklist.model")
-const { OAuth2Client } = require('google-auth-library')
+const tokenBlacklistModel = require('../models/blacklist.model');
+const { OAuth2Client } = require('google-auth-library');
 
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID)
+const googleClient = new OAuth2Client(
+    process.env.GOOGLE_CLIENT_ID
+);
 
 const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
-}
+    sameSite: process.env.NODE_ENV === 'production'
+        ? 'none'
+        : 'lax'
+};
+
+// REGISTER USER
 
 async function registerUserController(req, res) {
+
     try {
-        const { name, email, password, role } = req.body
+
+        const { name, email, password } = req.body;
 
         if (!name || !email || !password) {
+
             return res.status(400).json({
                 message: "Please provide username, email and password"
-            })
+            });
+
         }
 
-        // whitelist check — never trust the client to send an arbitrary role string,
-        // even though the schema's enum would also reject anything invalid
-        const allowedRoles = ['student', 'organizer']
-        const finalRole = allowedRoles.includes(role) ? role : 'student'
-
-        const isUserAlreadyExists = await userModel.findOne({
-            $or: [{ name }, { email }]
-        })
+        const isUserAlreadyExists =
+            await userModel.findOne({
+                $or: [{ name }, { email }]
+            });
 
         if (isUserAlreadyExists) {
+
             return res.status(400).json({
                 message: "Account already exists with this email address or username"
-            })
+            });
+
         }
 
-        const hash = await bcrypt.hash(password, 10)
+        const hash = await bcrypt.hash(password, 10);
+
+        // Every new account starts as a student.
 
         const user = await userModel.create({
+
             name,
             email,
             password: hash,
-            role: finalRole
-        })
+            role: 'student',
+            organizerStatus: 'none'
+
+        });
 
         const token = jwt.sign(
-            { id: user._id, name: user.name, role: user.role },
-            process.env.JWT_SECRET,
-            { expiresIn: "1d" }
-        )
 
-        res.cookie("token", token, cookieOptions)
-
-        res.status(201).json({
-            message: "User registered successfully",
-            user: {
+            {
                 id: user._id,
                 name: user.name,
-                email: user.email,
-                role: user.role
+                role: effectiveRole(user)
+            },
+
+            process.env.JWT_SECRET,
+
+            {
+                expiresIn: "1d"
             }
-        })
+
+        );
+
+        res.cookie("token", token, cookieOptions);
+
+        return res.status(201).json({
+
+            message: "User registered successfully",
+
+            user: publicUser(user)
+
+        });
 
     } catch (err) {
-        res.status(500).json({
+
+        console.error("Registration error:", err.message);
+
+        return res.status(500).json({
             message: "Something went wrong while registering the user"
-        })
+        });
+
     }
+
 }
+
+// LOGIN USER
 
 async function loginUserController(req, res) {
+
     try {
-        const { email, password } = req.body
 
-        const user = await userModel.findOne({ email })
+        const { email, password } = req.body;
 
-        if (!user) {
+        const user = await userModel.findOne({ email });
+
+        if (!user || !user.password) {
+
             return res.status(400).json({
                 message: "Invalid email or password"
-            })
+            });
+
         }
 
-        const isPasswordValid = await bcrypt.compare(password, user.password)
+        const isPasswordValid = await bcrypt.compare(
+            password,
+            user.password
+        );
 
         if (!isPasswordValid) {
+
             return res.status(400).json({
                 message: "Invalid email or password"
-            })
+            });
+
         }
 
         const token = jwt.sign(
-            { id: user._id, name: user.name, role: user.role },
-            process.env.JWT_SECRET,
-            { expiresIn: "1d" }
-        )
 
-        res.cookie("token", token, cookieOptions)
-        res.status(200).json({
-            message: "User loggedIn successfully.",
-            user: {
+            {
                 id: user._id,
                 name: user.name,
-                email: user.email,
-                role: user.role
+                role: effectiveRole(user)
+            },
+
+            process.env.JWT_SECRET,
+
+            {
+                expiresIn: "1d"
             }
-        })
+
+        );
+
+        res.cookie("token", token, cookieOptions);
+
+        return res.status(200).json({
+
+            message: "User logged in successfully",
+
+            user: publicUser(user)
+
+        });
 
     } catch (err) {
-        res.status(500).json({
+
+        console.error("Login error:", err.message);
+
+        return res.status(500).json({
             message: "Something went wrong while logging in"
-        })
+        });
+
     }
+
 }
+
+// LOGOUT USER
 
 async function logoutUserController(req, res) {
+
     try {
-        const token = req.cookies.token
+
+        const token = req.cookies.token;
 
         if (token) {
-            await tokenBlacklistModel.create({ token })
+
+            await tokenBlacklistModel.create({
+                token
+            });
+
         }
 
-        res.clearCookie("token", cookieOptions)
+        res.clearCookie("token", cookieOptions);
 
-        res.status(200).json({
+        return res.status(200).json({
             message: "User logged out successfully"
-        })
+        });
 
     } catch (err) {
-        res.status(500).json({
+
+        return res.status(500).json({
             message: "Something went wrong while logging out"
-        })
+        });
+
     }
+
 }
+
+// GET CURRENT USER
 
 async function getMeController(req, res) {
+
     try {
-        const user = await userModel.findById(req.user.id).select('-password')
+
+        const user = await userModel.findById(req.user.id)
+            .select('-password');
 
         if (!user) {
+
             return res.status(404).json({
                 message: "User not found"
-            })
+            });
+
         }
 
-        res.status(200).json({
-            user
-        })
+        return res.status(200).json({
+            user: publicUser(user)
+        });
 
     } catch (err) {
-        res.status(500).json({
+
+        return res.status(500).json({
             message: "Something went wrong while fetching user data"
-        })
+        });
+
     }
+
 }
 
+// GOOGLE AUTHENTICATION
+
 async function googleAuthController(req, res) {
+
     try {
-        const { credential, role } = req.body
+
+        const { credential } = req.body;
 
         if (!credential) {
+
             return res.status(400).json({
                 message: "Missing Google credential"
-            })
+            });
+
         }
 
-        // same whitelist as normal registration — never trust the client's
-        // role string directly, even for Google sign-in
-        const allowedRoles = ['student', 'organizer']
-        const finalRole = allowedRoles.includes(role) ? role : 'student'
-        
         const ticket = await googleClient.verifyIdToken({
+
             idToken: credential,
+
             audience: process.env.GOOGLE_CLIENT_ID
-        })
 
-        const payload = ticket.getPayload()
-        const { sub: googleId, email, name } = payload
+        });
 
-        // find by googleId first (returning user), fall back to email
-        // (handles someone who registered normally, then later uses Google
-        // sign-in with the same email — we link the accounts instead of
-        // creating a confusing duplicate)
-        let user = await userModel.findOne({ $or: [{ googleId }, { email }] })
+        const payload = ticket.getPayload();
+
+        const { sub: googleId, email, name } = payload;
+
+        if (
+            !googleId ||
+            !email ||
+            payload.email_verified !== true
+        ) {
+
+            return res.status(401).json({
+                message: "Verified Google email required"
+            });
+
+        }
+
+        let user = await userModel.findOne({
+
+            $or: [
+                { googleId },
+                { email }
+            ]
+
+        });
 
         if (user) {
-            if (!user.googleId) {
-                user.googleId = googleId
-                await user.save()
+
+            if (
+                user.googleId &&
+                user.googleId !== googleId
+            ) {
+
+                return res.status(401).json({
+                    message: "Google account mismatch"
+                });
+
             }
+
+            if (!user.googleId) {
+
+                if (
+                    user.role === 'admin' ||
+                    !(
+                        email.endsWith('@gmail.com') ||
+                        payload.hd
+                    )
+                ) {
+
+                    return res.status(401).json({
+                        message: "Use your existing password to sign in."
+                    });
+
+                }
+
+                user.googleId = googleId;
+
+                await user.save();
+
+            }
+
         } else {
-            // brand new user via Google — role comes from the picker the
-            // frontend shows alongside the Google button, same as normal
-            // registration. existing users keep whatever role they already have.
+
+            // Google users also start as students.
+
             user = await userModel.create({
+
                 name,
+
                 email,
+
                 googleId,
-                role: finalRole
-            })
+
+                role: 'student',
+
+                organizerStatus: 'none'
+
+            });
+
         }
 
         const token = jwt.sign(
-            { id: user._id, name: user.name, role: user.role },
-            process.env.JWT_SECRET,
-            { expiresIn: "1d" }
-        )
 
-        res.cookie("token", token, cookieOptions)
-
-        res.status(200).json({
-            message: "Signed in with Google successfully",
-            user: {
+            {
                 id: user._id,
                 name: user.name,
-                email: user.email,
-                role: user.role
+                role: effectiveRole(user)
+            },
+
+            process.env.JWT_SECRET,
+
+            {
+                expiresIn: "1d"
             }
-        })
+
+        );
+
+        res.cookie("token", token, cookieOptions);
+
+        return res.status(200).json({
+
+            message: "Signed in with Google successfully",
+
+            user: publicUser(user)
+
+        });
 
     } catch (err) {
-        console.error(err)
-        res.status(401).json({
+
+        console.error("Google authentication error:", err.message);
+
+        return res.status(401).json({
             message: "Google sign-in failed. Please try again."
-        })
+        });
+
     }
+
 }
 
-// Lets a logged-in user switch between "student" and "organizer".
-// This matters most for Google accounts: the role is only picked when the
-// account is first created, so without this there'd be no way to change it
-// afterwards. Anyone can already choose either role at registration, so this
-// doesn't give out any extra privilege.
+// SWITCH ROLE
+
 async function switchRoleController(req, res) {
+
     try {
-        const { role } = req.body || {}
+
+        const { role } = req.body || {};
 
         if (!['student', 'organizer'].includes(role)) {
+
             return res.status(400).json({
-                message: "Role must be either student or organizer"
-            })
+                message: "Invalid role"
+            });
+
         }
 
-        const user = await userModel.findById(req.user.id)
+        const filter = {
+
+            _id: req.user.id,
+
+            role: { $ne: 'admin' }
+
+        };
+
+        if (role === 'organizer') {
+
+            filter.organizerStatus = 'approved';
+
+        }
+
+        const user = await userModel.findOneAndUpdate(
+
+            filter,
+
+            {
+                $set: { role }
+            },
+
+            {
+                new: true
+            }
+
+        );
 
         if (!user) {
-            return res.status(404).json({ message: "User not found" })
+
+            return res.status(403).json({
+                message: "Organizer approval is required, or this account cannot switch roles."
+            });
+
         }
 
-        // nothing to change -> don't churn tokens
-        if (user.role !== role) {
-            user.role = role
-            await user.save()
+        return res.status(200).json({
 
-            // the role is baked into the JWT, so the old token still says the
-            // old role. Blacklist it and hand out a fresh one.
-            const oldToken = req.cookies.token
-            if (oldToken) {
-                await tokenBlacklistModel.create({ token: oldToken })
-            }
+            message: `Switched to ${role} mode`,
 
-            const token = jwt.sign(
-                { id: user._id, name: user.name, role: user.role },
-                process.env.JWT_SECRET,
-                { expiresIn: "1d" }
-            )
-            res.cookie("token", token, cookieOptions)
-        }
+            user: publicUser(user)
 
-        res.status(200).json({
-            message: `You are now using EventHub as ${user.role}`,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                role: user.role
-            }
-        })
+        });
 
     } catch (err) {
-        res.status(500).json({
-            message: "Something went wrong while switching role"
-        })
+
+        console.error("Switch role error:", err.message);
+
+        return res.status(500).json({
+            message: "Unable to switch role"
+        });
+
     }
+
 }
 
 module.exports = {
+
     registerUserController,
+
     loginUserController,
+
     logoutUserController,
+
     getMeController,
+
     googleAuthController,
+
     switchRoleController
-}
+
+};
