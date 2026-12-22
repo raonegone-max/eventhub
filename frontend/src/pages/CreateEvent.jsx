@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import { createEvent } from "../api/axios"
@@ -12,13 +11,15 @@ import {
     Users,
     AlignLeft,
     Type,
-    Sparkles,
     ArrowLeft,
     AlertCircle,
     Eye,
     ImagePlus,
     X
 } from "lucide-react"
+
+const inputClass =
+    "w-full pl-10 pr-4 py-2.5 rounded-lg bg-[#080C16] border border-slate-400/16 text-[#F4F7FF] placeholder-[#94A3B8] text-sm focus:outline-none focus:border-[#3B82F6] transition-colors"
 
 export default function CreateEvent() {
     const navigate = useNavigate()
@@ -43,15 +44,12 @@ export default function CreateEvent() {
         }
 
         const previewUrl = URL.createObjectURL(banner)
-
         setBannerPreview(previewUrl)
-
         return () => URL.revokeObjectURL(previewUrl)
     }, [banner])
 
     function handleBannerChange(e) {
         const file = e.target.files?.[0]
-
         if (!file) return
 
         if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -72,7 +70,6 @@ export default function CreateEvent() {
 
     async function handleSubmit(e) {
         e.preventDefault()
-
         setError("")
         setSubmitting(true)
 
@@ -94,7 +91,6 @@ export default function CreateEvent() {
                     "Failed to publish event. Please check your inputs."
                 )
             }
-
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -108,193 +104,157 @@ export default function CreateEvent() {
     const previewEvent = {
         _id: "preview-id",
         title: title || "Your Event Title Goes Here",
-
         description: description ||
             "Detailed description of what attendees can expect, schedule highlights, and key speaker info...",
-
         date: date || new Date().toISOString(),
-
         location: location || "Campus Auditorium / Hall 101",
-
         capacity: capacity === "" ? null : Number(capacity),
-
-        banner: bannerPreview
-            ? { url: bannerPreview }
-            : null,
-
+        banner: bannerPreview ? { url: bannerPreview } : null,
         organizer: {
             name: user?.name || "Your Organization"
         }
     }
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
 
-            <div className="flex items-center justify-between pb-6 mb-8 border-b border-white/10">
-
+            <div className="flex items-center justify-between pb-6 mb-8 border-b border-slate-400/16">
                 <Link
                     to="/events"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-slate-400 hover:text-white transition"
+                    className="inline-flex items-center gap-2 text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] transition-colors"
                 >
                     <ArrowLeft className="w-4 h-4" />
-                    Back to Events Feed
+                    Back to Events
                 </Link>
 
-                <span className="text-xs font-mono text-amber-400 tracking-wider">
+                <span className="font-mono text-xs uppercase tracking-widest text-[#38BDF8]">
                     ORGANIZER STUDIO
                 </span>
-
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
 
-                <div className="lg:col-span-7 p-6 sm:p-8 rounded-3xl bg-[#0c101a]/90 border border-white/10 backdrop-blur-2xl shadow-2xl space-y-6">
-
-                    <div>
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-amber-400/10 text-amber-300 border border-amber-400/20 mb-2">
-                            <Sparkles className="w-3 h-3 text-amber-400" />
-                            NEW GATHERING
-                        </div>
-
-                        <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                {/* Left: Event Form */}
+                <div className="lg:col-span-7 slate-panel rounded-2xl p-6 sm:p-8 space-y-6">
+                    <div className="space-y-1.5">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#2563EB]/15 border border-[#2563EB]/30 font-mono text-[11px] uppercase tracking-wider text-[#93C5FD]">
+                            New Gathering
+                        </span>
+                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F4F7FF]">
                             Host a Campus Event
                         </h1>
-
-                        <p className="text-slate-400 text-sm mt-1">
-                            Publish your event details. Add an optional banner to make it stand out.
+                        <p className="text-[#94A3B8] text-sm">
+                            Publish your event details and add an optional banner image.
                         </p>
                     </div>
 
                     {error && (
-                        <div className="p-4 rounded-2xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-mono flex items-start gap-2.5">
-                            <AlertCircle className="w-4 h-4 shrink-0" />
+                        <div className="p-3.5 rounded-lg bg-rose-950/40 border border-rose-500/40 text-rose-200 text-xs font-mono flex items-start gap-2.5">
+                            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
                             {error}
                         </div>
                     )}
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-
                         <div>
-                            <label className="block text-xs font-mono font-semibold text-slate-300 uppercase mb-1.5">
+                            <label className="block font-mono text-xs font-semibold text-[#94A3B8] uppercase mb-1.5">
                                 Event Title *
                             </label>
-
                             <div className="relative">
-                                <Type className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-
+                                <Type className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
                                 <input
                                     type="text"
                                     placeholder="e.g. Annual Campus Hackathon 2026"
                                     value={title}
                                     onChange={e => setTitle(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#06080e] border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-amber-400/60"
+                                    className={inputClass}
                                     required
                                 />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-xs font-mono font-semibold text-slate-300 uppercase mb-1.5">
+                            <label className="block font-mono text-xs font-semibold text-[#94A3B8] uppercase mb-1.5">
                                 Description *
                             </label>
-
                             <div className="relative">
-                                <AlignLeft className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400" />
-
+                                <AlignLeft className="absolute left-3.5 top-3 w-4 h-4 text-[#94A3B8]" />
                                 <textarea
                                     placeholder="Explain the schedule, rules, target audience, and perks..."
                                     value={description}
                                     onChange={e => setDescription(e.target.value)}
                                     rows={4}
-                                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#06080e] border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-amber-400/60 resize-none leading-relaxed"
+                                    className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-[#080C16] border border-slate-400/16 text-[#F4F7FF] placeholder-[#94A3B8] text-sm focus:outline-none focus:border-[#3B82F6] resize-none leading-relaxed transition-colors"
                                     required
                                 />
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
                             <div>
-                                <label className="block text-xs font-mono font-semibold text-slate-300 uppercase mb-1.5">
+                                <label className="block font-mono text-xs font-semibold text-[#94A3B8] uppercase mb-1.5">
                                     Date *
                                 </label>
-
                                 <div className="relative">
-                                    <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-
+                                    <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
                                     <input
                                         type="date"
                                         value={date}
                                         onChange={e => setDate(e.target.value)}
-                                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#06080e] border border-white/10 text-white text-sm focus:outline-none focus:border-amber-400/60 [color-scheme:dark]"
+                                        className={`${inputClass} font-mono [color-scheme:dark]`}
                                         required
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-mono font-semibold text-slate-300 uppercase mb-1.5">
+                                <label className="block font-mono text-xs font-semibold text-[#94A3B8] uppercase mb-1.5">
                                     Venue / Hall Location *
                                 </label>
-
                                 <div className="relative">
-                                    <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-
+                                    <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
                                     <input
                                         type="text"
                                         placeholder="e.g. Science Block Amphitheater"
                                         value={location}
                                         onChange={e => setLocation(e.target.value)}
-                                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#06080e] border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-amber-400/60"
+                                        className={inputClass}
                                         required
                                     />
                                 </div>
                             </div>
-
                         </div>
 
                         <div>
-                            <label className="block text-xs font-mono font-semibold text-slate-300 uppercase mb-1.5">
-                                Capacity Cap
-                                <span className="text-slate-500 lowercase">
-                                    (optional - leave blank for open entry)
-                                </span>
+                            <label className="block font-mono text-xs font-semibold text-[#94A3B8] uppercase mb-1.5">
+                                Capacity Cap{" "}
+                                <span className="text-[#94A3B8] normal-case">(optional - leave blank for open entry)</span>
                             </label>
-
                             <div className="relative">
-                                <Users className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-
+                                <Users className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
                                 <input
                                     type="number"
                                     placeholder="e.g. 150"
                                     value={capacity}
                                     onChange={e => setCapacity(e.target.value)}
                                     min="1"
-                                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#06080e] border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-amber-400/60"
+                                    className={`${inputClass} font-mono`}
                                 />
                             </div>
                         </div>
 
                         {/* EVENT BANNER UPLOAD */}
-
                         <div>
-
-                            <label className="block text-xs font-mono font-semibold text-slate-300 uppercase mb-1.5">
-                                Event Banner
-                                <span className="text-slate-500 normal-case">
-                                    (optional)
-                                </span>
+                            <label className="block font-mono text-xs font-semibold text-[#94A3B8] uppercase mb-1.5">
+                                Event Banner <span className="text-[#94A3B8] normal-case">(optional)</span>
                             </label>
 
-                            <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-[#06080e] px-5 py-6 text-center hover:border-amber-400/50 transition">
-
-                                <ImagePlus className="mb-2 h-7 w-7 text-amber-400" />
-
-                                <span className="text-sm font-semibold text-white">
+                            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-400/25 bg-[#080C16] px-5 py-6 text-center hover:border-[#3B82F6] transition-colors">
+                                <ImagePlus className="mb-2 h-6 w-6 text-[#38BDF8]" />
+                                <span className="text-sm font-semibold text-[#F4F7FF]">
                                     Choose an event banner
                                 </span>
-
-                                <span className="mt-1 text-xs text-slate-500">
+                                <span className="mt-1 text-xs text-[#94A3B8]">
                                     JPG, PNG or WEBP · Maximum 5 MB
                                 </span>
 
@@ -304,25 +264,19 @@ export default function CreateEvent() {
                                     onChange={handleBannerChange}
                                     className="sr-only"
                                 />
-
                             </label>
 
                             {banner && (
-                                <div className="mt-3 flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-xs text-slate-300">
-
-                                    <span className="truncate">
-                                        {banner.name}
-                                    </span>
-
+                                <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-400/16 bg-[#080C16] px-3 py-2 text-xs text-[#94A3B8]">
+                                    <span className="truncate">{banner.name}</span>
                                     <button
                                         type="button"
                                         onClick={() => setBanner(null)}
-                                        className="ml-3 text-rose-300 hover:text-rose-200"
+                                        className="ml-3 text-[#94A3B8] hover:text-rose-300 cursor-pointer"
                                         aria-label="Remove selected banner"
                                     >
                                         <X className="h-4 w-4" />
                                     </button>
-
                                 </div>
                             )}
 
@@ -330,66 +284,46 @@ export default function CreateEvent() {
                                 <img
                                     src={bannerPreview}
                                     alt="Selected event banner preview"
-                                    className="mt-3 max-h-52 w-full rounded-xl border border-white/10 object-cover"
+                                    className="mt-3 max-h-52 w-full rounded-xl border border-slate-400/16 object-cover"
                                 />
                             )}
-
                         </div>
 
-                        <div className="pt-4">
-
+                        <div className="pt-2">
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="w-full py-3.5 px-6 rounded-2xl font-bold text-sm bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-xl shadow-amber-500/25 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                                className="w-full py-3 px-6 rounded-lg font-semibold text-sm bg-[#2563EB] hover:bg-[#3B82F6] text-[#F4F7FF] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                             >
-                                <Plus className="w-4 h-4 stroke-[2.5]" />
-
+                                <Plus className="w-4 h-4" />
                                 <span>
-                                    {submitting
-                                        ? "PUBLISHING EVENT…"
-                                        : "PUBLISH CAMPUS EVENT"}
+                                    {submitting ? "PUBLISHING EVENT…" : "PUBLISH CAMPUS EVENT"}
                                 </span>
                             </button>
-
                         </div>
-
                     </form>
-
                 </div>
 
-                {/* LIVE PREVIEW */}
-
+                {/* Right: Live Preview */}
                 <div className="lg:col-span-5 space-y-4">
-
-                    <div className="flex items-center gap-2 px-1 text-xs font-mono text-slate-400">
-                        <Eye className="w-4 h-4 text-amber-400" />
-                        LIVE EVENT PREVIEW
+                    <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#94A3B8]">
+                        <Eye className="w-4 h-4 text-[#38BDF8]" />
+                        <span>Live Event Preview</span>
                     </div>
 
-                    <div className="p-4 rounded-3xl bg-[#0c101a]/80 border border-white/10 shadow-2xl">
-
+                    <div className="slate-panel rounded-2xl p-4 space-y-3">
                         <TicketCard event={previewEvent} />
-
-                        <p className="text-[11px] font-mono text-slate-500 text-center mt-3">
-                            This is how your event appears in the campus discovery feed.
+                        <p className="font-mono text-[11px] text-[#94A3B8] text-center">
+                            Live preview of how your card appears in the campus feed.
                         </p>
-
                     </div>
 
-                    <div className="p-5 rounded-2xl bg-amber-500/5 border border-amber-500/20 text-xs text-amber-200/90 leading-relaxed space-y-1.5">
-
-                        <p className="font-bold text-amber-300 flex items-center gap-1.5">
-                            <Sparkles className="w-3.5 h-3.5" />
-                            Organizer Best Practices
-                        </p>
-
-                        <p>• Use a landscape banner (16:9) for the best display.</p>
-                        <p>• Use clear check-in times and venue directions in the description.</p>
-                        <p>• Set an accurate capacity cap if your venue has limited seats.</p>
-
+                    <div className="slate-panel p-5 rounded-xl text-xs text-[#94A3B8] leading-relaxed space-y-1.5">
+                        <p className="font-semibold text-[#F4F7FF]">Organizer Best Practices</p>
+                        <p>• Use a 16:9 landscape banner for sharp thumbnail framing.</p>
+                        <p>• Include check-in opening times and hall directions in the description.</p>
+                        <p>• Set a capacity cap when venue seating is limited.</p>
                     </div>
-
                 </div>
 
             </div>

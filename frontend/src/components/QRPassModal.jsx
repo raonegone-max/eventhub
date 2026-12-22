@@ -1,7 +1,11 @@
-import { X, Calendar, MapPin, ShieldCheck, Sparkles, Printer } from "lucide-react"
+import { X, Calendar, MapPin, Printer, Check } from "lucide-react"
+import { QRCodeSVG } from "qrcode.react"
 import { getEventCategory, downloadCalendarEvent } from "../utils/eventTheme"
+import { usePointerTilt } from "../utils/motion"
 
 export default function QRPassModal({ rsvp, event, user, onClose }) {
+    const tilt = usePointerTilt(4)
+
     if (!rsvp && !event) return null
 
     const targetEvent = event || rsvp?.event
@@ -18,157 +22,102 @@ export default function QRPassModal({ rsvp, event, user, onClose }) {
         : "10:00 AM"
 
     const passId = (rsvp?._id || targetEvent._id || "EH2026").slice(-8).toUpperCase()
-    const attendeeName = user?.name || rsvp?.user?.name || "Verified Student"
+    const attendeeName = user?.name || rsvp?.user?.name || "Campus Attendee"
 
     function handlePrint() {
         window.print()
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in duration-200">
-            <div className={`relative w-full max-w-md bg-[#0c101a] border border-white/15 rounded-3xl shadow-2xl overflow-hidden text-white animate-in zoom-in-95 duration-200 ${category.glowClass}`}>
-                
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070912]/85 backdrop-blur-md">
+            <div
+                onMouseMove={tilt.onMouseMove}
+                onMouseLeave={tilt.onMouseLeave}
+                style={tilt.style}
+                className="ticket-stage ticket-sheen relative w-full max-w-md bg-gradient-to-br from-[#0F1B33]/92 via-[#0E1424]/92 to-[#070912]/95 backdrop-blur-xl border border-cyan-400/45 shadow-[0_0_38px_rgba(6,182,212,0.22)] rounded-2xl overflow-hidden text-[#F4F7FF]"
+            >
+
                 {/* Close Button */}
                 <button
                     onClick={onClose}
-                    className="absolute top-4 right-4 z-20 p-2 rounded-full bg-black/50 hover:bg-white/20 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer"
+                    className="absolute top-4 right-4 z-20 p-2 rounded-lg bg-[#070912]/90 hover:bg-[#1E293B] border border-cyan-400/20 text-[#94A3B8] hover:text-[#F4F7FF] transition-colors cursor-pointer"
                     aria-label="Close pass modal"
                 >
                     <X className="w-4 h-4" />
                 </button>
 
-                {/* Top Holographic Strip */}
-                <div className={`relative px-6 pt-6 pb-5 bg-linear-to-br ${category.bg} border-b border-white/10 overflow-hidden`}>
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl pointer-events-none" />
-                    
-                    <div className="flex items-center gap-2 mb-2">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase ${category.badge}`}>
-                            <span>{category.icon}</span>
-                            <span>{category.label}</span>
+                {/* Header */}
+                <div className={`px-6 pt-6 pb-5 bg-gradient-to-br ${category.scrim} border-b border-slate-400/16`}>
+                    <div className="flex items-center gap-2 pr-8 mb-2.5">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#38BDF8]/12 border border-[#38BDF8]/35 text-[#38BDF8] text-[10px] font-mono font-semibold uppercase tracking-wider">
+                            <Check className="w-3 h-3" />
+                            ACTIVE PASS VERIFIED
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded-full">
-                            <ShieldCheck className="w-3 h-3" /> VERIFIED ENTRY
+                        <span className="font-mono text-xs text-[#94A3B8]">
+                            #{passId}
                         </span>
                     </div>
 
-                    <h2 className="text-xl font-extrabold text-white font-sans line-clamp-1 pr-6">
+                    <h2 className="text-xl font-bold tracking-tight text-[#F4F7FF] line-clamp-1 pr-6">
                         {targetEvent.title}
                     </h2>
-                    <p className="text-xs font-mono text-slate-300/80 mt-1 flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <p className="text-xs text-[#94A3B8] mt-1 flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
                         <span className="truncate">{targetEvent.location}</span>
                     </p>
                 </div>
 
-                {/* Middle Pass Body */}
-                <div className="p-6 space-y-6">
-                    
-                    {/* Key Metrics Strip */}
-                    <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-[#06080e] border border-white/10 text-xs">
+                {/* Metadata */}
+                <div className="p-6 space-y-5">
+                    <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#070912]/80 border border-cyan-400/20 text-xs">
                         <div>
-                            <span className="font-mono text-[10px] text-slate-400 uppercase">Attendee Name</span>
-                            <p className="font-bold text-white mt-0.5 truncate">{attendeeName}</p>
+                            <span className="font-mono text-[10px] text-[#94A3B8] uppercase">Attendee</span>
+                            <p className="font-semibold text-[#F4F7FF] mt-0.5 truncate">{attendeeName}</p>
                         </div>
                         <div>
-                            <span className="font-mono text-[10px] text-slate-400 uppercase">Pass Code</span>
-                            <p className="font-mono font-bold text-amber-400 mt-0.5">#{passId}</p>
+                            <span className="font-mono text-[10px] text-[#94A3B8] uppercase">Pass ID</span>
+                            <p className="font-mono font-semibold text-[#38BDF8] mt-0.5">#{passId}</p>
                         </div>
-                        <div className="col-span-2 pt-2 border-t border-white/5 flex justify-between items-center">
-                            <div>
-                                <span className="font-mono text-[10px] text-slate-400 uppercase">Schedule</span>
-                                <p className="font-semibold text-white mt-0.5">{fullDate} • {timeStr}</p>
-                            </div>
+                        <div className="col-span-2 pt-2 border-t border-slate-400/16">
+                            <span className="font-mono text-[10px] text-[#94A3B8] uppercase">Schedule</span>
+                            <p className="font-mono text-[#F4F7FF] mt-0.5">{fullDate} · {timeStr}</p>
                         </div>
                     </div>
 
-                    {/* QR Code Container with Laser Scan Animation */}
-                    <div className="relative flex flex-col items-center justify-center p-6 rounded-2xl bg-white text-slate-950 shadow-inner overflow-hidden">
-                        {/* Glowing Laser Scanline */}
-                        <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-transparent via-amber-500 to-transparent shadow-[0_0_12px_#f59e0b] animate-scanline pointer-events-none" />
-
-                        {/* Simulated Authentic High-Res QR SVG */}
-                        <svg className="w-40 h-40" viewBox="0 0 100 100" fill="currentColor">
-                            {/* Position Detection Patterns (Top-Left, Top-Right, Bottom-Left) */}
-                            <path d="M0,0 h30 v30 h-30 z M5,5 v20 h20 v-20 z M10,10 h10 v10 h-10 z" />
-                            <path d="M70,0 h30 v30 h-30 z M75,5 v20 h20 v-20 z M80,10 h10 v10 h-10 z" />
-                            <path d="M0,70 h30 v30 h-30 z M5,75 v20 h20 v-20 z M10,80 h10 v10 h-10 z" />
-                            
-                            {/* Inner Data Cells */}
-                            <rect x="35" y="5" width="5" height="5" />
-                            <rect x="45" y="5" width="10" height="5" />
-                            <rect x="60" y="5" width="5" height="5" />
-                            <rect x="35" y="15" width="10" height="5" />
-                            <rect x="50" y="15" width="5" height="5" />
-                            <rect x="60" y="15" width="5" height="5" />
-                            <rect x="35" y="25" width="5" height="5" />
-                            <rect x="45" y="25" width="15" height="5" />
-
-                            {/* Middle Matrix */}
-                            <rect x="5" y="35" width="15" height="5" />
-                            <rect x="25" y="35" width="10" height="5" />
-                            <rect x="40" y="35" width="20" height="5" />
-                            <rect x="65" y="35" width="15" height="5" />
-                            <rect x="85" y="35" width="10" height="5" />
-
-                            <rect x="5" y="45" width="5" height="5" />
-                            <rect x="15" y="45" width="15" height="5" />
-                            <rect x="35" y="45" width="5" height="5" />
-                            <rect x="45" y="45" width="10" height="5" />
-                            <rect x="60" y="45" width="15" height="5" />
-                            <rect x="80" y="45" width="15" height="5" />
-
-                            <rect x="5" y="55" width="25" height="5" />
-                            <rect x="35" y="55" width="15" height="5" />
-                            <rect x="55" y="55" width="5" height="5" />
-                            <rect x="65" y="55" width="10" height="5" />
-                            <rect x="80" y="55" width="15" height="5" />
-
-                            {/* Bottom Matrix */}
-                            <rect x="35" y="70" width="10" height="5" />
-                            <rect x="50" y="70" width="15" height="5" />
-                            <rect x="70" y="70" width="5" height="5" />
-                            <rect x="80" y="70" width="15" height="5" />
-
-                            <rect x="35" y="80" width="5" height="5" />
-                            <rect x="45" y="80" width="20" height="5" />
-                            <rect x="70" y="80" width="10" height="5" />
-                            <rect x="85" y="80" width="10" height="5" />
-
-                            <rect x="35" y="90" width="15" height="5" />
-                            <rect x="55" y="90" width="10" height="5" />
-                            <rect x="70" y="90" width="25" height="5" />
-                        </svg>
-
-                        <div className="mt-3 flex items-center gap-1.5 text-[11px] font-mono font-bold tracking-widest text-slate-800 uppercase">
-                            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                            <span>Scan at Gate Check-in</span>
+                    {/* Dashed Perforation Divider */}
+                    <div className="relative border-t border-dashed border-slate-400/20 pt-5">
+                        <div className="flex flex-col items-center justify-center p-5 rounded-xl bg-white text-[#080C16]">
+                            <QRCodeSVG value={rsvp?._id || targetEvent._id || passId} size={156} />
+                            <span className="mt-3 font-mono text-[11px] font-bold tracking-widest text-[#080C16]">
+                                PASS-{passId}
+                            </span>
                         </div>
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="grid grid-cols-2 gap-3 pt-2">
+                    <div className="grid grid-cols-2 gap-3">
                         <button
                             onClick={() => downloadCalendarEvent(targetEvent)}
-                            className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/10 transition cursor-pointer"
+                            className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs font-medium border border-cyan-400/20 bg-[#070912]/85 text-[#F4F7FF] hover:border-cyan-400/50 transition-colors cursor-pointer"
                         >
-                            <Calendar className="w-4 h-4 text-amber-400" />
+                            <Calendar className="w-3.5 h-3.5 text-[#38BDF8]" />
                             <span>Add to Cal (.ics)</span>
                         </button>
 
                         <button
                             onClick={handlePrint}
-                            className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-semibold bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-md font-sans transition cursor-pointer"
+                            className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs font-semibold bg-[#2563EB] hover:bg-[#3B82F6] text-[#F4F7FF] transition-colors cursor-pointer"
                         >
-                            <Printer className="w-4 h-4" />
-                            <span>Print / Save Pass</span>
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>Print Pass</span>
                         </button>
                     </div>
                 </div>
 
-                {/* Scalloped Perforation Footer */}
-                <div className="px-6 py-3 bg-[#06080e] border-t border-white/10 text-center">
-                    <span className="text-[10px] font-mono text-slate-400 tracking-wider">
-                        EVENTHUB DIGITAL PASS ENGINE • NON-TRANSFERABLE
+                {/* Footer */}
+                <div className="px-6 py-3 bg-[#070912]/90 border-t border-cyan-400/15 text-center">
+                    <span className="font-mono text-[10px] text-[#94A3B8] tracking-wider">
+                        EVENTHUB DIGITAL PASS · NON-TRANSFERABLE
                     </span>
                 </div>
             </div>

@@ -20,16 +20,20 @@ import AccountAccess from "./pages/AccountAccess"
 import AdminApplications from "./pages/AdminApplications"
 
 import ProtectedRoute from "./api/ProtectedRoute"
+import { ScrollProgressBar } from "./utils/motion"
 
 export default function App() {
 
     return (
 
-        <div className="min-h-screen flex flex-col bg-[#06080e] bg-ambient-mesh bg-dark-grid text-slate-100 font-sans selection:bg-amber-500 selection:text-slate-950">
+        <div className="relative min-h-screen flex flex-col bg-[#070912] bg-subtle-grid text-[#F4F7FF] font-sans selection:bg-[#2563EB] selection:text-[#F4F7FF]">
+            {/* Ambient studio dust/grain texture overlay */}
+            <div aria-hidden="true" className="studio-grain pointer-events-none fixed inset-0 z-0 opacity-[0.04]" />
 
+            <ScrollProgressBar />
             <Navbar />
 
-            <main className="flex-1 w-full">
+            <main className="relative z-10 flex-1 w-full">
 
                 <Routes>
 

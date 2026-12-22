@@ -1,12 +1,5 @@
-
 import { Link } from "react-router-dom"
-
-import {
-    MapPin,
-    Users,
-    ArrowRight
-} from "lucide-react"
-
+import { ArrowRight, Users } from "lucide-react"
 import { getEventCategory } from "../utils/eventTheme"
 
 export default function TicketCard({
@@ -16,189 +9,85 @@ export default function TicketCard({
     if (!event) return null
 
     const category = getEventCategory(event)
-
     const dateObj = new Date(event.date)
-
     const isValidDate = !isNaN(dateObj.getTime())
 
-    const day = isValidDate
-        ? dateObj.getDate()
-        : "—"
-
-    const month = isValidDate
-        ? dateObj.toLocaleString("default", {
-            month: "short"
-        }).toUpperCase()
-        : "TBD"
-
-    const weekday = isValidDate
-        ? dateObj.toLocaleString("default", {
-            weekday: "short"
-        }).toUpperCase()
-        : "DAY"
-
-    const timeStr = isValidDate
-        ? dateObj.toLocaleTimeString([], {
-            hour: '2-digit',
-            minute: '2-digit'
-        })
-        : ""
+    const dateLabel = isValidDate
+        ? dateObj.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+        : "Date TBD"
 
     const bannerUrl =
         event.banner?.url ||
         event.bannerUrl ||
         ""
 
+    const eventId = event._id || event.id
+    const isPreviewMock = eventId === "preview-id"
+    const countValue = event.attendeeCount ?? event.capacity
+
     return (
-
         <Link
-            to={`/events/${event._id || event.id}`}
-            className={`neon-card ${category.glowClass} group relative flex flex-col sm:flex-row min-h-42.5 overflow-hidden transition-all duration-300`}
+            to={isPreviewMock ? "#" : `/events/${eventId}`}
+            onClick={isPreviewMock ? (e) => e.preventDefault() : undefined}
+            className="slate-card-interactive group rounded-xl p-4 flex flex-col justify-between gap-3.5"
         >
-
-            {/* DATE SECTION */}
-
-            <div className="relative flex sm:flex-col items-center justify-between sm:justify-center p-4 sm:p-6 bg-linear-to-br from-white/4 to-transparent sm:w-32 shrink-0 border-b sm:border-b-0 sm:border-r border-white/10 group-hover:from-white/[0.07] transition-colors">
-
-                <div className="flex sm:flex-col items-center gap-2 sm:gap-0 text-center">
-
-                    <span className="text-[11px] font-mono font-bold tracking-widest text-slate-300 group-hover:text-white transition-colors">
-                        {weekday}
-                    </span>
-
-                    <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight my-0.5">
-                        {day}
-                    </span>
-
-                    <span className="text-xs font-mono font-semibold tracking-wider text-slate-400">
-                        {month}
-                    </span>
-
-                </div>
-
-                <div className="sm:mt-3 px-2.5 py-0.5 rounded-full bg-white/6 border border-white/10 text-[10px] font-mono text-slate-300">
-                    {timeStr || "ALL DAY"}
-                </div>
-
-                <div className="hidden sm:block absolute -top-2.5 -right-2.5 w-5 h-5 rounded-full bg-[#06080e] border border-white/10 z-10" />
-
-                <div className="hidden sm:block absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-full bg-[#06080e] border border-white/10 z-10" />
-
-            </div>
-
-            <div className="hidden sm:block ticket-perforation-v my-3 opacity-30 group-hover:opacity-60 transition-opacity" />
-
-            {/* EVENT CONTENT */}
-
-            <div className="flex-1 min-w-0 p-5 sm:p-6 flex flex-col justify-between">
-
-                <div>
-
-                    {/* EVENT BANNER */}
-
-                    {bannerUrl && (
-
-                        <div className="mb-4 overflow-hidden rounded-xl border border-white/10 bg-white/5">
-
-                            <img
-                                src={bannerUrl}
-                                alt={`${event.title} event banner`}
-                                loading="lazy"
-                                className="h-36 sm:h-44 w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                            />
-
+            <div className="flex items-start gap-3.5">
+                {/* Left Photo Thumbnail */}
+                <div className="w-24 h-20 rounded-lg overflow-hidden border border-cyan-400/20 bg-[#070912] shrink-0 relative">
+                    {bannerUrl ? (
+                        <img
+                            src={bannerUrl}
+                            alt={`${event.title} thumbnail`}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                    ) : (
+                        <div className={`h-full w-full bg-gradient-to-br ${category.scrim} relative flex items-center justify-center p-2`}>
+                            <svg className="w-full h-full opacity-45" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                                <rect x="14" y="24" width="92" height="72" rx="6" stroke="#38BDF8" strokeWidth="1.5" />
+                                <path d="M14 78L42 52L64 70L84 48L106 72" stroke="#3B82F6" strokeWidth="2" />
+                                <circle cx="38" cy="40" r="5" fill="#38BDF8" />
+                            </svg>
                         </div>
-
                     )}
+                </div>
 
-                    {/* EVENT CATEGORY */}
+                {/* Right Event Summary */}
+                <div className="min-w-0 flex-1 space-y-1">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wider ${category.badge}`}>
+                        {category.label}
+                    </span>
 
-                    <div className="flex items-center justify-between gap-2 mb-2">
-
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider ${category.badge}`}>
-
-                            <span>{category.icon}</span>
-
-                            <span>{category.label}</span>
-
-                        </span>
-
-                        {event.capacity !== null && event.capacity !== undefined ? (
-
-                            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-400">
-
-                                <Users className="w-3 h-3" />
-
-                                <span>Cap: {event.capacity}</span>
-
-                            </span>
-
-                        ) : (
-
-                            <span className="text-[10px] font-mono font-semibold text-emerald-400">
-                                Open Entry
-                            </span>
-
-                        )}
-
-                    </div>
-
-                    {/* TITLE */}
-
-                    <h3 className="text-lg sm:text-xl font-bold text-white group-hover:text-amber-300 transition-colors line-clamp-1">
+                    <h3 className="text-base font-bold tracking-tight text-[#F4F7FF] group-hover:text-[#38BDF8] transition-colors line-clamp-1">
                         {event.title}
                     </h3>
 
-                    {/* LOCATION */}
-
-                    <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-300 mt-1.5">
-
-                        <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-
-                        <span className="truncate">
-                            {event.location}
-                        </span>
-
-                    </div>
+                    <p className="text-xs text-[#94A3B8] truncate">
+                        <span className="font-mono text-[#CBD5E1]">{dateLabel}</span> · {event.location}
+                    </p>
 
                     {!compact && event.description && (
-
-                        <p className="text-xs text-slate-400 mt-2 line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-[#94A3B8]/80 line-clamp-1 pt-0.5">
                             {event.description}
                         </p>
-
                     )}
-
                 </div>
-
-                {/* FOOTER */}
-
-                <div className="flex items-center justify-between pt-3.5 mt-3.5 border-t border-white/5 text-xs">
-
-                    <div className="flex items-center gap-2 text-slate-400">
-
-                        <div className="w-5 h-5 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-[10px] font-bold text-white">
-                            {event.organizer?.name?.[0] || "H"}
-                        </div>
-
-                        <span className="truncate max-w-35 font-medium text-slate-300">
-                            {event.organizer?.name || "Campus Host"}
-                        </span>
-
-                    </div>
-
-                    <div className="flex items-center gap-1 font-semibold text-white/90 group-hover:text-amber-300 group-hover:translate-x-1 transition-all">
-
-                        <span>Get Pass</span>
-
-                        <ArrowRight className="w-3.5 h-3.5" />
-
-                    </div>
-
-                </div>
-
             </div>
 
+            {/* Footer: Attendee Count + Compact Get Pass Button */}
+            <div className="flex items-center justify-between text-xs">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[#94A3B8]">
+                    <Users className="w-3.5 h-3.5 text-[#94A3B8]" />
+                    {countValue !== null && countValue !== undefined
+                        ? `${countValue} Attendees`
+                        : "Open Entry"}
+                </span>
+
+                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold bg-[#1E3A8A]/70 group-hover:bg-[#2563EB] border border-[#3B82F6]/50 text-[#F4F7FF] shadow-[0_0_14px_rgba(37,99,235,0.22)] transition-all">
+                    <span>Get Pass</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+            </div>
         </Link>
     )
 }

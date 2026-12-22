@@ -1,19 +1,16 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
-import { getMyEvents, deleteEvent } from "../api/axios"
+import { RevealSection } from "../utils/motion"
 import {
     Calendar,
     Plus,
-    Users,
     MapPin,
     Edit3,
     Trash2,
-    ArrowRight,
     ExternalLink,
-    Sparkles,
-    ShieldCheck,
-    Layers
+    ShieldCheck
 } from "lucide-react"
+import { getMyEvents, deleteEvent } from "../api/axios"
 
 export default function MyEvents() {
     const [events, setEvents] = useState([])
@@ -59,78 +56,78 @@ export default function MyEvents() {
     if (loading) {
         return (
             <div className="max-w-4xl mx-auto px-4 py-20 text-center">
-                <div className="w-12 h-12 rounded-full border-2 border-amber-400 border-t-transparent animate-spin mx-auto mb-4" />
-                <p className="text-slate-400 font-mono text-sm">Loading organizer console...</p>
+                <div className="w-10 h-10 rounded-full border-2 border-[#38BDF8] border-t-transparent animate-spin mx-auto mb-4" />
+                <p className="text-[#94A3B8] font-mono text-xs">Loading organizer console...</p>
             </div>
         )
     }
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
-            
-            {/* Header & Metrics */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+
+            {/* Header */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-400/16">
                 <div>
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/20 text-emerald-300 text-xs font-mono mb-3">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0E1424] border border-slate-400/16 text-[#38BDF8] text-xs font-mono mb-3">
                         <ShieldCheck className="w-3.5 h-3.5" />
                         <span>ORGANIZER COMMAND CONSOLE</span>
                     </div>
-                    <h1 className="text-3xl sm:text-5xl font-extrabold text-white font-sans tracking-tight">
+                    <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#F4F7FF]">
                         My Events
                     </h1>
-                    <p className="text-slate-400 text-sm sm:text-base mt-2">
+                    <p className="text-[#94A3B8] text-sm mt-1.5">
                         Manage your published campus gatherings, update schedules, and track capacity.
                     </p>
                 </div>
 
                 <Link
                     to="/events/create"
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-lg shadow-amber-500/20 transition self-start md:self-auto shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-xs bg-[#2563EB] hover:bg-[#3B82F6] text-[#F4F7FF] transition-colors self-start md:self-auto shrink-0 cursor-pointer"
                 >
-                    <Plus className="w-4 h-4 stroke-[2.5]" />
+                    <Plus className="w-3.5 h-3.5" />
                     <span>Host New Event</span>
                 </Link>
             </div>
 
-            {/* Quick Metrics Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
-                <div className="p-6 rounded-3xl bg-[#0c101a]/80 border border-white/10">
-                    <p className="text-xs font-mono text-slate-400 uppercase">Total Hosted</p>
-                    <p className="text-3xl font-extrabold text-white mt-1 font-sans">{events.length}</p>
+            {/* Quick Metrics */}
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="slate-panel rounded-xl p-5">
+                    <p className="font-mono text-xs text-[#94A3B8] uppercase">Total Hosted</p>
+                    <p className="font-mono text-3xl font-bold text-[#F4F7FF] mt-1">{events.length}</p>
                 </div>
-                <div className="p-6 rounded-3xl bg-[#0c101a]/80 border border-white/10">
-                    <p className="text-xs font-mono text-slate-400 uppercase">Cumulative Capacity</p>
-                    <p className="text-3xl font-extrabold text-amber-400 mt-1 font-sans">
-                        {totalCapacity > 0 ? totalCapacity : "Open Access"}
+                <div className="slate-panel rounded-xl p-5">
+                    <p className="font-mono text-xs text-[#94A3B8] uppercase">Cumulative Capacity</p>
+                    <p className="font-mono text-3xl font-bold text-[#3B82F6] mt-1">
+                        {totalCapacity > 0 ? totalCapacity : "Open"}
                     </p>
                 </div>
-                <div className="p-6 rounded-3xl bg-[#0c101a]/80 border border-white/10">
-                    <p className="text-xs font-mono text-slate-400 uppercase">Console Status</p>
-                    <p className="text-3xl font-extrabold text-emerald-400 mt-1 font-sans flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse inline-block" />
+                <div className="slate-panel rounded-xl p-5">
+                    <p className="font-mono text-xs text-[#94A3B8] uppercase">Console Status</p>
+                    <p className="text-2xl font-bold text-[#38BDF8] mt-1 flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8]" />
                         Live
                     </p>
                 </div>
             </div>
 
             {/* Event Management List */}
-            <div className="mt-10">
-                <h2 className="text-xl font-bold text-white font-sans mb-4">
-                    Published Gatherings ({events.length})
+            <RevealSection className="mt-10">
+                <h2 className="text-lg font-bold tracking-tight text-[#F4F7FF] mb-4">
+                    Published Gatherings (<span className="font-mono">{events.length}</span>)
                 </h2>
 
                 {events.length === 0 ? (
-                    <div className="text-center py-16 bg-[#0c101a]/60 border border-white/5 rounded-3xl p-8 max-w-md mx-auto">
-                        <Calendar className="w-12 h-12 text-slate-500 mx-auto mb-3" />
-                        <h3 className="text-lg font-bold text-white">No Events Published Yet</h3>
-                        <p className="text-slate-400 text-xs mt-1">
+                    <div className="slate-panel text-center py-14 rounded-xl p-8 max-w-md mx-auto">
+                        <Calendar className="w-9 h-9 text-[#3B82F6] mx-auto mb-3" />
+                        <h3 className="text-base font-bold text-[#F4F7FF]">No Events Published Yet</h3>
+                        <p className="text-[#94A3B8] text-xs mt-1">
                             Ready to organize your first workshop, hackathon, or cultural fest?
                         </p>
                         <Link
                             to="/events/create"
-                            className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 text-slate-950 shadow-md"
+                            className="inline-flex items-center gap-1.5 mt-5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#2563EB] text-[#F4F7FF]"
                         >
-                            <Plus className="w-4 h-4" />
+                            <Plus className="w-3.5 h-3.5" />
                             <span>Host Your First Event</span>
                         </Link>
                     </div>
@@ -145,38 +142,36 @@ export default function MyEvents() {
                             return (
                                 <div
                                     key={event._id}
-                                    className="p-5 sm:p-6 rounded-3xl bg-[#0c101a]/80 border border-white/10 hover:border-amber-400/30 hover:shadow-[0_0_30px_rgba(255,107,43,0.1)] transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+                                    className="slate-panel rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-[#3B82F6]/50 transition-colors"
                                 >
-                                    <div className="space-y-1.5 flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs font-mono text-amber-400 px-2.5 py-0.5 rounded-full bg-amber-400/10 border border-amber-400/20">
+                                    <div className="space-y-1.5 flex-1 min-w-0">
+                                        <div className="flex items-center gap-3 text-xs font-mono">
+                                            <span className="px-2.5 py-0.5 rounded-full bg-[#2563EB]/15 border border-[#2563EB]/30 text-[#93C5FD]">
                                                 {dateStr}
                                             </span>
                                             {event.capacity && (
-                                                <span className="text-xs font-mono text-slate-400">
-                                                    Cap: {event.capacity}
-                                                </span>
+                                                <span className="text-[#94A3B8]">CAP {event.capacity}</span>
                                             )}
                                         </div>
 
                                         <Link
                                             to={`/events/${event._id}`}
-                                            className="text-lg font-bold text-white hover:text-amber-300 transition font-sans inline-block"
+                                            className="block truncate text-lg font-bold tracking-tight text-[#F4F7FF] hover:text-[#3B82F6] transition-colors"
                                         >
                                             {event.title}
                                         </Link>
 
-                                        <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                                            <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                                            <span>{event.location}</span>
+                                        <div className="flex items-center gap-1.5 text-xs text-[#94A3B8]">
+                                            <MapPin className="w-3.5 h-3.5 text-[#6366F1] shrink-0" />
+                                            <span className="truncate">{event.location}</span>
                                         </div>
                                     </div>
 
-                                    {/* Action Buttons */}
-                                    <div className="flex items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-white/5">
+                                    {/* Action Links */}
+                                    <div className="flex items-center gap-2.5 text-xs shrink-0">
                                         <Link
                                             to={`/events/${event._id}`}
-                                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition"
+                                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-400/16 bg-[#080C16] text-[#F4F7FF] hover:border-[#38BDF8] transition-colors"
                                         >
                                             <ExternalLink className="w-3.5 h-3.5" />
                                             <span>View</span>
@@ -184,7 +179,7 @@ export default function MyEvents() {
 
                                         <Link
                                             to={`/events/${event._id}/edit`}
-                                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 transition"
+                                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#2563EB]/35 bg-[#2563EB]/15 text-[#93C5FD] hover:bg-[#2563EB]/25 transition-colors"
                                         >
                                             <Edit3 className="w-3.5 h-3.5" />
                                             <span>Edit</span>
@@ -192,7 +187,7 @@ export default function MyEvents() {
 
                                         <button
                                             onClick={() => setDeleteModalEvent(event)}
-                                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition cursor-pointer"
+                                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-500/35 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer"
                                         >
                                             <Trash2 className="w-3.5 h-3.5" />
                                             <span>Delete</span>
@@ -203,31 +198,28 @@ export default function MyEvents() {
                         })}
                     </div>
                 )}
-            </div>
+            </RevealSection>
 
-            {/* Custom Delete Confirmation Modal */}
+            {/* Delete Confirmation Modal */}
             {deleteModalEvent && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in duration-200">
-                    <div className="max-w-md w-full p-6 sm:p-8 rounded-3xl bg-[#0c101a] border border-white/15 shadow-2xl text-center space-y-4 neon-glow-rose">
-                        <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
-                            <Trash2 className="w-7 h-7" />
-                        </div>
-                        <h3 className="text-xl font-bold text-white font-sans">Delete Event?</h3>
-                        <p className="text-slate-400 text-sm leading-relaxed">
-                            Are you sure you want to delete <span className="text-white font-medium">"{deleteModalEvent.title}"</span>? This will permanently cancel all associated student passes.
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#080C16]/85 backdrop-blur-sm">
+                    <div className="slate-panel max-w-md w-full p-6 rounded-xl space-y-4">
+                        <h3 className="text-lg font-bold tracking-tight text-[#F4F7FF]">Delete Event?</h3>
+                        <p className="text-[#94A3B8] text-sm leading-relaxed">
+                            Are you sure you want to delete <span className="text-[#F4F7FF] font-medium">"{deleteModalEvent.title}"</span>? This will permanently cancel all associated student passes.
                         </p>
-                        <div className="grid grid-cols-2 gap-3 pt-3">
+                        <div className="grid grid-cols-2 gap-3 pt-2">
                             <button
                                 onClick={() => setDeleteModalEvent(null)}
                                 disabled={deletingId === deleteModalEvent._id}
-                                className="py-3 px-4 rounded-xl font-semibold text-sm bg-white/10 hover:bg-white/15 text-white border border-white/10 transition cursor-pointer"
+                                className="py-2.5 px-4 rounded-lg font-medium text-sm bg-[#080C16] text-[#F4F7FF] border border-slate-400/16 hover:border-[#3B82F6] transition-colors cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={() => handleDelete(deleteModalEvent._id)}
                                 disabled={deletingId === deleteModalEvent._id}
-                                className="py-3 px-4 rounded-xl font-semibold text-sm bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/20 transition disabled:opacity-50 cursor-pointer"
+                                className="py-2.5 px-4 rounded-lg font-semibold text-sm bg-rose-600 hover:bg-rose-500 text-[#F4F7FF] transition-colors disabled:opacity-50 cursor-pointer"
                             >
                                 {deletingId === deleteModalEvent._id ? "Deleting…" : "Yes, Delete"}
                             </button>

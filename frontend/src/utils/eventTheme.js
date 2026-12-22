@@ -1,69 +1,51 @@
-// Helper to intelligently detect category and theme for events
+// Category detection and iCal export helpers
 export const EVENT_CATEGORIES = [
     {
         id: "all",
-        label: "All Gatherings",
-        icon: "✨",
-        color: "amber",
-        glowClass: "neon-glow-amber",
-        badge: "bg-amber-400/10 text-amber-300 border-amber-400/20",
-        accent: "#ff6b2b",
-        bg: "from-amber-500/20 via-orange-500/10 to-transparent"
+        label: "ALL GATHERINGS",
+        badge: "bg-[#2563EB]/20 text-[#93C5FD] border border-[#3B82F6]/35 shadow-[0_0_12px_rgba(37,99,235,0.2)]",
+        scrim: "from-[#172554]/55 via-[#0E1424] to-[#070912]",
+        accent: "#2563EB"
     },
     {
         id: "tech",
-        label: "Tech & Hackathons",
-        icon: "💻",
+        label: "TECH & HACKATHONS",
         keywords: ["hackathon", "tech", "code", "coding", "ai", "web", "developer", "cyber", "robotics", "dev", "data", "cloud", "software"],
-        color: "blue",
-        glowClass: "neon-glow-blue",
-        badge: "bg-blue-400/10 text-blue-300 border-blue-400/20",
-        accent: "#3b82f6",
-        bg: "from-blue-500/20 via-cyan-500/10 to-transparent"
+        badge: "bg-[#06B6D4]/15 text-[#38BDF8] border border-[#06B6D4]/40 shadow-[0_0_14px_rgba(6,182,212,0.22)]",
+        scrim: "from-[#0C4A6E]/50 via-[#0E1424] to-[#070912]",
+        accent: "#38BDF8"
     },
     {
         id: "cultural",
-        label: "Music & Cultural",
-        icon: "🎵",
+        label: "MUSIC & ARTS",
         keywords: ["music", "concert", "fest", "cultural", "dance", "dj", "night", "gala", "band", "singing", "drama", "theatre", "art", "comedy"],
-        color: "rose",
-        glowClass: "neon-glow-rose",
-        badge: "bg-rose-400/10 text-rose-300 border-rose-400/20",
-        accent: "#f43f5e",
-        bg: "from-rose-500/20 via-pink-500/10 to-transparent"
+        badge: "bg-[#6366F1]/20 text-[#C7D2FE] border border-[#6366F1]/40 shadow-[0_0_14px_rgba(99,102,241,0.22)]",
+        scrim: "from-[#312E81]/50 via-[#0E1424] to-[#070912]",
+        accent: "#6366F1"
     },
     {
         id: "workshop",
-        label: "Workshops & Talks",
-        icon: "💡",
+        label: "WORKSHOP",
         keywords: ["workshop", "talk", "seminar", "speaker", "career", "bootcamp", "class", "masterclass", "lecture", "summit", "finance", "design"],
-        color: "emerald",
-        glowClass: "neon-glow-emerald",
-        badge: "bg-emerald-400/10 text-emerald-300 border-emerald-400/20",
-        accent: "#10b981",
-        bg: "from-emerald-500/20 via-teal-500/10 to-transparent"
+        badge: "bg-[#2563EB]/20 text-[#93C5FD] border border-[#3B82F6]/35 shadow-[0_0_12px_rgba(37,99,235,0.2)]",
+        scrim: "from-[#1E3A8A]/50 via-[#0E1424] to-[#070912]",
+        accent: "#2563EB"
     },
     {
         id: "sports",
-        label: "Sports & Gaming",
-        icon: "🏆",
+        label: "SPORTS & GAMING",
         keywords: ["sports", "game", "gaming", "esports", "football", "cricket", "tournament", "chess", "badminton", "basketball", "athletics", "fifa", "valorant"],
-        color: "amber",
-        glowClass: "neon-glow-amber",
-        badge: "bg-amber-400/10 text-amber-300 border-amber-400/20",
-        accent: "#ff6b2b",
-        bg: "from-amber-500/20 via-orange-500/10 to-transparent"
+        badge: "bg-[#06B6D4]/15 text-[#7DD3FC] border border-[#06B6D4]/35 shadow-[0_0_12px_rgba(6,182,212,0.18)]",
+        scrim: "from-[#0C4A6E]/50 via-[#0E1424] to-[#070912]",
+        accent: "#38BDF8"
     },
     {
         id: "social",
-        label: "Social & Clubs",
-        icon: "🤝",
+        label: "SOCIAL & CLUBS",
         keywords: ["meetup", "social", "club", "party", "freshers", "gathering", "fair", "orientation", "mixer", "alumni", "society"],
-        color: "purple",
-        glowClass: "neon-glow-purple",
-        badge: "bg-purple-400/10 text-purple-300 border-purple-400/20",
-        accent: "#a855f7",
-        bg: "from-purple-500/20 via-indigo-500/10 to-transparent"
+        badge: "bg-[#6366F1]/20 text-[#C7D2FE] border border-[#6366F1]/35 shadow-[0_0_12px_rgba(99,102,241,0.18)]",
+        scrim: "from-[#312E81]/50 via-[#0E1424] to-[#070912]",
+        accent: "#6366F1"
     }
 ]
 
@@ -78,7 +60,6 @@ export function getEventCategory(event) {
         }
     }
 
-    // Default fallback
     return EVENT_CATEGORIES[1]
 }
 

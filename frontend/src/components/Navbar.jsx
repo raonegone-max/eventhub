@@ -1,22 +1,13 @@
-
 import { useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useAuth } from "../api/AuthContext"
 
 import {
-    Ticket,
-    Activity,
-    Compass,
-    Plus,
-    Calendar,
     LogOut,
-    LogIn,
-    UserPlus,
     Menu,
     X,
-    ShieldCheck,
-    GraduationCap,
-    ArrowLeftRight
+    ArrowLeftRight,
+    Ticket
 } from "lucide-react"
 
 export default function Navbar() {
@@ -29,6 +20,12 @@ export default function Navbar() {
     const [switching, setSwitching] = useState(false)
 
     const isActive = (path) => location.pathname === path
+
+    const hostPath = isOrganizer
+        ? "/events/create"
+        : isLoggedIn
+            ? "/account-access"
+            : "/register"
 
     async function handleLogout() {
         await logout()
@@ -61,262 +58,208 @@ export default function Navbar() {
     }
 
     return (
-        <header className="sticky top-0 z-50 w-full border-b border-white/8 bg-[#06080e]/85 backdrop-blur-2xl transition-all">
-
+        <header className="sticky top-0 z-50 w-full border-b border-cyan-400/15 bg-[#070912]/80 backdrop-blur-xl shadow-[0_1px_24px_rgba(37,99,235,0.08)]">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex items-center justify-between h-16">
 
-                <div className="flex items-center justify-between h-16 md:h-20">
-
-                    {/* Brand Logo */}
-
+                    {/* Left: EventHub Geometric Mark + Wordmark */}
                     <Link
                         to="/"
                         onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center gap-3 group focus:outline-none"
+                        className="flex items-center gap-2.5 group"
                     >
-                        <div className="relative flex items-center justify-center w-10 h-10 rounded-2xl bg-linear-to-br from-amber-400 via-amber-500 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/20 group-hover:scale-105 group-hover:shadow-amber-500/35 transition-all duration-300">
-
-                            <Ticket className="w-5 h-5 transition-transform group-hover:rotate-12" />
-
-                            <div className="absolute -inset-0.5 rounded-2xl bg-amber-400/30 blur-sm -z-10 group-hover:opacity-100 opacity-60 transition" />
-
-                        </div>
-
-                        <div className="flex flex-col">
-
-                            <span className="font-extrabold text-xl sm:text-2xl tracking-tight text-white flex items-center gap-1 font-sans">
-                                Event<span className="gradient-text-amber">Hub</span>
-                            </span>
-
-                            <span className="text-[9px] font-mono tracking-widest text-slate-400 -mt-1 hidden sm:block">
-                                CAMPUS DISCOVERY
-                            </span>
-
-                        </div>
+                        <svg className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 5l6 6M19 5l-6 6M5 19l6-6M19 19l-6-6" stroke="#2563EB" strokeWidth="2.4" strokeLinecap="round" />
+                            <circle cx="5" cy="5" r="2.2" fill="#38BDF8" />
+                            <circle cx="19" cy="5" r="2.2" fill="#3B82F6" />
+                            <circle cx="5" cy="19" r="2.2" fill="#3B82F6" />
+                            <circle cx="19" cy="19" r="2.2" fill="#38BDF8" />
+                            <circle cx="12" cy="12" r="2" fill="#F4F7FF" />
+                        </svg>
+                        <span className="font-bold text-lg tracking-tight text-[#F4F7FF]">
+                            EventHub
+                        </span>
                     </Link>
 
-                    {/* Desktop Navigation */}
-
-                    <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-
+                    {/* Center Navigation Links with Active Dot Indicator */}
+                    <nav className="hidden md:flex items-center gap-8">
                         <Link
                             to="/events"
-                            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                                isActive("/events")
-                                    ? "bg-white/10 text-white shadow-inner border border-white/10"
-                                    : "text-slate-300 hover:text-white hover:bg-white/5"
+                            className={`relative py-1 text-sm font-medium transition-colors ${
+                                isActive("/events") || isActive("/")
+                                    ? "text-[#F4F7FF]"
+                                    : "text-[#94A3B8] hover:text-[#F4F7FF]"
                             }`}
                         >
-                            <Compass className="w-4 h-4 text-amber-400" />
                             <span>Explore Events</span>
+                            {(isActive("/events") || isActive("/")) && (
+                                <span className="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#38BDF8] shadow-[0_0_10px_rgba(56,189,248,0.9)]" />
+                            )}
                         </Link>
 
-                        {isLoggedIn && (
-                            <Link
-                                to="/my-rsvps"
-                                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                                    isActive("/my-rsvps")
-                                        ? "bg-white/10 text-white shadow-inner border border-white/10"
-                                        : "text-slate-300 hover:text-white hover:bg-white/5"
-                                }`}
-                            >
-                                <Ticket className="w-4 h-4 text-blue-400" />
-                                <span>My Passes</span>
-                            </Link>
-                        )}
+                        <Link
+                            to={hostPath}
+                            className={`relative py-1 text-sm font-medium transition-colors ${
+                                isActive("/events/create")
+                                    ? "text-[#F4F7FF]"
+                                    : "text-[#94A3B8] hover:text-[#F4F7FF]"
+                            }`}
+                        >
+                            <span>Host an Event</span>
+                            {isActive("/events/create") && (
+                                <span className="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#38BDF8] shadow-[0_0_10px_rgba(56,189,248,0.9)]" />
+                            )}
+                        </Link>
 
-                        {isOrganizer && (
-                            <Link
-                                to="/organizer-dashboard"
-                                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                                    isActive("/organizer-dashboard")
-                                        ? "bg-white/10 text-white shadow-inner border border-white/10"
-                                        : "text-slate-300 hover:text-white hover:bg-white/5"
-                                }`}
-                            >
-                                <Activity className="w-4 h-4 text-amber-400" />
-                                <span>Dashboard</span>
-                            </Link>
-                        )}
+                        <Link
+                            to="/#features"
+                            className="text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] transition-colors"
+                        >
+                            Features
+                        </Link>
 
-                        {isOrganizer && (
-                            <Link
-                                to="/my-events"
-                                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                                    isActive("/my-events")
-                                        ? "bg-white/10 text-white shadow-inner border border-white/10"
-                                        : "text-slate-300 hover:text-white hover:bg-white/5"
-                                }`}
-                            >
-                                <Calendar className="w-4 h-4 text-emerald-400" />
-                                <span>My Events</span>
-                            </Link>
-                        )}
-
+                        <Link
+                            to="/#pricing"
+                            className="text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] transition-colors"
+                        >
+                            Pricing
+                        </Link>
                     </nav>
 
-                    {/* Desktop Right Actions */}
-
-                    <div className="hidden md:flex items-center gap-3">
-
-                        {isOrganizer && (
-                            <Link
-                                to="/events/create"
-                                className="flex items-center gap-2 px-4.5 py-2.2 rounded-xl text-sm font-bold bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-md shadow-amber-500/20 hover:shadow-amber-500/35 transition-all hover:scale-[1.02] active:scale-[0.98]"
-                            >
-                                <Plus className="w-4 h-4 stroke-[2.5]" />
-                                <span>Host Event</span>
-                            </Link>
-                        )}
-
+                    {/* Right Side Controls */}
+                    <div className="hidden md:flex items-center gap-4">
                         {isLoggedIn ? (
+                            <div className="flex items-center gap-3">
+                                <Link
+                                    to="/my-rsvps"
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+                                        isActive("/my-rsvps")
+                                            ? "border-cyan-400/60 bg-[#0E1424]/90 text-[#F4F7FF] shadow-[0_0_16px_rgba(6,182,212,0.22)]"
+                                            : "border-slate-400/16 bg-[#0E1424]/70 text-[#94A3B8] hover:text-[#F4F7FF] hover:border-cyan-400/35"
+                                    }`}
+                                >
+                                    <Ticket className="w-3.5 h-3.5 text-[#38BDF8]" />
+                                    <span>My Passes</span>
+                                </Link>
 
-                            <div className="flex items-center gap-3 pl-3 border-l border-white/10">
+                                {isOrganizer && (
+                                    <Link
+                                        to="/organizer-dashboard"
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+                                            isActive("/organizer-dashboard") || isActive("/my-events")
+                                                ? "border-[#3B82F6]/70 bg-[#0E1424]/90 text-[#F4F7FF] shadow-[0_0_16px_rgba(59,130,246,0.24)]"
+                                                : "border-slate-400/16 bg-[#0E1424]/70 text-[#94A3B8] hover:text-[#F4F7FF] hover:border-[#3B82F6]/40"
+                                        }`}
+                                    >
+                                        Dashboard
+                                    </Link>
+                                )}
 
-                                <div className="flex items-center gap-2.5 bg-[#0e131f] border border-white/10 py-1.5 px-3.5 rounded-full shadow-inner">
-
-                                    <div className="w-7 h-7 rounded-full bg-linear-to-tr from-blue-500 to-amber-400 flex items-center justify-center text-xs font-bold text-slate-950 uppercase shadow-sm">
-                                        {user?.name?.[0] || "U"}
-                                    </div>
-
-                                    <div className="flex flex-col text-left">
-
-                                        <span className="text-xs font-semibold text-white leading-tight truncate max-w-25">
+                                <div className="flex items-center gap-2 pl-3 border-l border-slate-400/16">
+                                    <div className="flex flex-col text-right">
+                                        <span className="text-xs font-medium text-[#F4F7FF] leading-tight truncate max-w-24">
                                             {user?.name}
                                         </span>
-
-                                        <span className="text-[9px] font-mono tracking-wider text-amber-400 flex items-center gap-0.5">
-
-                                            {isOrganizer ? (
-                                                <>
-                                                    <ShieldCheck className="w-2.5 h-2.5 inline" />
-                                                    ORGANIZER
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <GraduationCap className="w-2.5 h-2.5 inline" />
-                                                    STUDENT
-                                                </>
-                                            )}
-
+                                        <span className="font-mono text-[10px] text-[#38BDF8] uppercase">
+                                            {isOrganizer ? "Organizer" : "Student"}
                                         </span>
-
                                     </div>
 
+                                    <button
+                                        onClick={handleSwitchRole}
+                                        disabled={switching}
+                                        title={isOrganizer ? "Switch to Student mode" : "Switch to Organizer mode"}
+                                        aria-label="Switch role mode"
+                                        className="p-2 rounded-lg text-[#94A3B8] hover:text-[#F4F7FF] bg-[#0E1424] border border-slate-400/16 hover:border-[#3B82F6] transition-colors cursor-pointer disabled:opacity-50"
+                                    >
+                                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                                    </button>
+
+                                    <button
+                                        onClick={handleLogout}
+                                        title="Sign Out"
+                                        aria-label="Sign Out"
+                                        className="p-2 rounded-lg text-[#94A3B8] hover:text-[#F4F7FF] bg-[#0E1424] border border-slate-400/16 transition-colors cursor-pointer"
+                                    >
+                                        <LogOut className="w-3.5 h-3.5" />
+                                    </button>
                                 </div>
-
-                                <button
-                                    onClick={handleSwitchRole}
-                                    disabled={switching}
-                                    title={isOrganizer ? "Switch to Student mode" : "Switch to Organizer mode"}
-                                    className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-mono font-semibold text-slate-300 hover:text-amber-300 hover:bg-amber-500/10 border border-white/10 hover:border-amber-400/40 transition-all cursor-pointer disabled:opacity-50"
-                                >
-                                    <ArrowLeftRight className="w-3.5 h-3.5" />
-
-                                    <span className="hidden lg:inline">
-                                        {isOrganizer ? "Student mode" : "Organizer mode"}
-                                    </span>
-                                </button>
-
-                                <button
-                                    onClick={handleLogout}
-                                    title="Sign Out"
-                                    className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all cursor-pointer"
-                                >
-                                    <LogOut className="w-4 h-4" />
-                                </button>
-
                             </div>
-
                         ) : (
-
-                            <div className="flex items-center gap-2">
-
+                            <div className="flex items-center gap-5">
                                 <Link
                                     to="/login"
-                                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition"
+                                    className="text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] transition-colors"
                                 >
-                                    <LogIn className="w-4 h-4" />
-                                    <span>Sign In</span>
+                                    Sign In
                                 </Link>
-
                                 <Link
                                     to="/register"
-                                    className="flex items-center gap-1.5 px-4.5 py-2 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 hover:border-amber-400/50 shadow-sm transition"
+                                    className="px-4 py-1.5 rounded-lg text-sm font-semibold text-[#F4F7FF] bg-[#2563EB]/15 border border-[#3B82F6] hover:bg-[#2563EB] transition-colors"
                                 >
-                                    <UserPlus className="w-4 h-4 text-amber-400" />
-                                    <span>Join Hub</span>
+                                    Join Hub
                                 </Link>
-
                             </div>
                         )}
-
                     </div>
 
                     {/* Mobile Hamburger Button */}
-
                     <div className="flex md:hidden items-center gap-2">
-
-                        {isLoggedIn && isOrganizer && (
-                            <Link
-                                to="/events/create"
-                                className="p-2 rounded-xl bg-amber-500 text-slate-950"
-                            >
-                                <Plus className="w-4 h-4 stroke-3" />
-                            </Link>
-                        )}
-
                         <button
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                            className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition"
+                            className="p-2 rounded-lg text-[#94A3B8] hover:text-[#F4F7FF] border border-slate-400/16 bg-[#0E1424]"
                             aria-label="Toggle navigation menu"
                         >
                             {mobileMenuOpen ? (
-                                <X className="w-6 h-6" />
+                                <X className="w-5 h-5" />
                             ) : (
-                                <Menu className="w-6 h-6" />
+                                <Menu className="w-5 h-5" />
                             )}
                         </button>
-
                     </div>
-
                 </div>
-
             </div>
 
             {/* Mobile Drawer Menu */}
-
             {mobileMenuOpen && (
-
-                <div className="md:hidden border-t border-white/10 bg-[#06080e]/95 backdrop-blur-2xl px-4 pt-3 pb-6 space-y-3 animate-in slide-in-from-top-2 duration-200">
-
+                <div className="md:hidden border-t border-cyan-400/15 bg-[#070912]/95 backdrop-blur-xl px-4 pt-3 pb-5 space-y-3">
                     <nav className="flex flex-col space-y-1">
-
                         <Link
                             to="/events"
                             onClick={() => setMobileMenuOpen(false)}
-                            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-base font-medium ${
-                                isActive("/events")
-                                    ? "bg-amber-500/10 text-amber-400 border border-amber-500/30"
-                                    : "text-slate-300 hover:bg-white/5 hover:text-white"
-                            }`}
+                            className="px-3 py-2.5 rounded-lg text-sm font-medium text-[#F4F7FF] hover:bg-[#0E1424]"
                         >
-                            <Compass className="w-5 h-5 text-amber-400" />
-                            <span>Explore Events</span>
+                            Explore Events
+                        </Link>
+                        <Link
+                            to={hostPath}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="px-3 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] hover:bg-[#0E1424]"
+                        >
+                            Host an Event
+                        </Link>
+                        <Link
+                            to="/#features"
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="px-3 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] hover:bg-[#0E1424]"
+                        >
+                            Features
+                        </Link>
+                        <Link
+                            to="/#pricing"
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="px-3 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] hover:bg-[#0E1424]"
+                        >
+                            Pricing
                         </Link>
 
                         {isLoggedIn && (
                             <Link
                                 to="/my-rsvps"
                                 onClick={() => setMobileMenuOpen(false)}
-                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-base font-medium ${
-                                    isActive("/my-rsvps")
-                                        ? "bg-blue-500/10 text-blue-400 border border-blue-500/30"
-                                        : "text-slate-300 hover:bg-white/5 hover:text-white"
-                                }`}
+                                className="px-3 py-2.5 rounded-lg text-sm font-medium text-[#38BDF8] hover:bg-[#0E1424]"
                             >
-                                <Ticket className="w-5 h-5 text-blue-400" />
-                                <span>My Passes</span>
+                                My Passes
                             </Link>
                         )}
 
@@ -324,14 +267,9 @@ export default function Navbar() {
                             <Link
                                 to="/organizer-dashboard"
                                 onClick={() => setMobileMenuOpen(false)}
-                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-base font-medium ${
-                                    isActive("/organizer-dashboard")
-                                        ? "bg-amber-500/10 text-amber-300 border border-amber-500/30"
-                                        : "text-slate-300 hover:bg-white/5 hover:text-white"
-                                }`}
+                                className="px-3 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] hover:bg-[#0E1424]"
                             >
-                                <Activity className="w-5 h-5 text-amber-400" />
-                                <span>Organizer Dashboard</span>
+                                Organizer Dashboard
                             </Link>
                         )}
 
@@ -339,25 +277,9 @@ export default function Navbar() {
                             <Link
                                 to="/my-events"
                                 onClick={() => setMobileMenuOpen(false)}
-                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-base font-medium ${
-                                    isActive("/my-events")
-                                        ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
-                                        : "text-slate-300 hover:bg-white/5 hover:text-white"
-                                }`}
+                                className="px-3 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] hover:bg-[#0E1424]"
                             >
-                                <Calendar className="w-5 h-5 text-emerald-400" />
-                                <span>My Events</span>
-                            </Link>
-                        )}
-
-                        {isOrganizer && (
-                            <Link
-                                to="/events/create"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="flex items-center justify-center gap-2 mt-2 px-4 py-3 rounded-xl font-bold bg-amber-500 text-slate-950 shadow-md"
-                            >
-                                <Plus className="w-5 h-5 stroke-[2.5]" />
-                                <span>Host New Event</span>
+                                My Events
                             </Link>
                         )}
 
@@ -365,83 +287,48 @@ export default function Navbar() {
                             <button
                                 onClick={handleSwitchRole}
                                 disabled={switching}
-                                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-base font-medium text-slate-300 hover:bg-white/5 hover:text-white transition cursor-pointer disabled:opacity-50"
+                                className="px-3 py-2.5 text-left text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] cursor-pointer disabled:opacity-50"
                             >
-                                <ArrowLeftRight className="w-5 h-5 text-amber-400" />
-                                <span>
-                                    {isOrganizer
-                                        ? "Switch to Student mode"
-                                        : "Switch to Organizer mode"}
-                                </span>
+                                {isOrganizer ? "Switch to Student mode" : "Switch to Organizer mode"}
                             </button>
                         )}
-
                     </nav>
 
-                    <div className="pt-3 border-t border-white/10">
-
+                    <div className="pt-3 border-t border-slate-400/16">
                         {isLoggedIn ? (
-
-                            <div className="flex items-center justify-between bg-[#0e131f] p-3 rounded-2xl border border-white/10">
-
-                                <div className="flex items-center gap-3">
-
-                                    <div className="w-9 h-9 rounded-full bg-linear-to-tr from-blue-500 to-amber-400 flex items-center justify-center text-sm font-bold text-slate-950 uppercase">
-                                        {user?.name?.[0] || "U"}
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm font-semibold text-white">
-                                            {user?.name}
-                                        </p>
-
-                                        <p className="text-xs font-mono text-amber-400">
-                                            {user?.role?.toUpperCase()}
-                                        </p>
-                                    </div>
-
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="text-sm font-medium text-[#F4F7FF]">{user?.name}</p>
+                                    <p className="font-mono text-xs text-[#38BDF8] uppercase">{user?.role}</p>
                                 </div>
-
                                 <button
                                     onClick={handleLogout}
-                                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                                    className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-400/16 text-[#94A3B8] hover:text-[#F4F7FF]"
                                 >
-                                    <LogOut className="w-3.5 h-3.5" />
-                                    <span>Log Out</span>
+                                    Sign out
                                 </button>
-
                             </div>
-
                         ) : (
-
                             <div className="grid grid-cols-2 gap-2">
-
                                 <Link
                                     to="/login"
                                     onClick={() => setMobileMenuOpen(false)}
-                                    className="flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium bg-white/5 text-white border border-white/10"
+                                    className="py-2 rounded-lg text-center text-sm font-medium text-[#94A3B8] border border-slate-400/16"
                                 >
-                                    <LogIn className="w-4 h-4" />
-                                    <span>Sign In</span>
+                                    Sign In
                                 </Link>
-
                                 <Link
                                     to="/register"
                                     onClick={() => setMobileMenuOpen(false)}
-                                    className="flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 text-slate-950"
+                                    className="py-2 rounded-lg text-center text-sm font-semibold bg-[#2563EB] text-[#F4F7FF]"
                                 >
-                                    <UserPlus className="w-4 h-4" />
-                                    <span>Join Hub</span>
+                                    Join Hub
                                 </Link>
-
                             </div>
                         )}
-
                     </div>
-
                 </div>
             )}
-
         </header>
     )
 }

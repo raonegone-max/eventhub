@@ -10,7 +10,7 @@ function ProtectedRoute({ children, requireOrganizer = false }) {
     // wait for the initial /auth/me check to finish — otherwise we'd redirect
     // to login for a split second even on a valid, already-logged-in session
     if (loading) {
-        return <p className="text-center mt-16">Loading...</p>
+        return <p className="text-center mt-16 font-mono text-xs text-[#94A3B8]">Checking session...</p>
     }
 
     if (!isLoggedIn) {
