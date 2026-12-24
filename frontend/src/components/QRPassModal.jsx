@@ -1,10 +1,14 @@
+import { useRef } from "react"
 import { X, Calendar, MapPin, Printer, Check } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { getEventCategory, downloadCalendarEvent } from "../utils/eventTheme"
-import { usePointerTilt } from "../utils/motion"
+import { usePointerTilt, useDialogAccessibility } from "../utils/motion"
 
 export default function QRPassModal({ rsvp, event, user, onClose }) {
     const tilt = usePointerTilt(4)
+    const modalRef = useRef(null)
+
+    useDialogAccessibility(Boolean(rsvp || event), onClose, modalRef)
 
     if (!rsvp && !event) return null
 
@@ -29,12 +33,22 @@ export default function QRPassModal({ rsvp, event, user, onClose }) {
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070912]/85 backdrop-blur-md">
+        <div
+            className="backdrop-enter fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070912]/85 backdrop-blur-md"
+            onClick={(e) => {
+                if (e.target === e.currentTarget) onClose()
+            }}
+        >
             <div
+                ref={modalRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Digital event pass"
+                tabIndex={-1}
                 onMouseMove={tilt.onMouseMove}
                 onMouseLeave={tilt.onMouseLeave}
                 style={tilt.style}
-                className="ticket-stage ticket-sheen relative w-full max-w-md bg-gradient-to-br from-[#0F1B33]/92 via-[#0E1424]/92 to-[#070912]/95 backdrop-blur-xl border border-cyan-400/45 shadow-[0_0_38px_rgba(6,182,212,0.22)] rounded-2xl overflow-hidden text-[#F4F7FF]"
+                className="drawer-enter ticket-stage ticket-sheen relative w-full max-w-md bg-gradient-to-br from-[#0F1B33]/92 via-[#0E1424]/92 to-[#070912]/95 backdrop-blur-xl border border-cyan-400/45 shadow-[0_0_38px_rgba(6,182,212,0.22)] rounded-2xl overflow-hidden text-[#F4F7FF] outline-none"
             >
 
                 {/* Close Button */}

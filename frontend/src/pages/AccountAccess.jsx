@@ -20,7 +20,8 @@ import {
     CheckCircle2,
     XCircle,
     RefreshCw,
-    Send
+    Send,
+    Loader2
 } from "lucide-react"
 
 const buttonClass =
@@ -47,6 +48,8 @@ export default function AccountAccess() {
     const [organization, setOrganization] = useState("")
     const [reason, setReason] = useState("")
     const [busy, setBusy] = useState(false)
+    const [syncingProfile, setSyncingProfile] = useState(false)
+    const [actionState, setActionState] = useState("idle") // idle | pending | submitted
     const [error, setError] = useState("")
     const [showForm, setShowForm] = useState(
         Boolean(location.state?.apply)
@@ -56,10 +59,23 @@ export default function AccountAccess() {
     const application = user?.organizerApplication
 
     useEffect(() => {
-        refreshUser().catch(() => {
-            setError("Could not refresh account status.")
-        })
-    }, [])
+        let mounted = true
+        setSyncingProfile(true)
+        refreshUser()
+            .catch(() => {
+                if (mounted) {
+                    setError("Could not refresh account status.")
+                }
+            })
+            .finally(() => {
+                if (mounted) {
+                    setSyncingProfile(false)
+                }
+            })
+        return () => {
+            mounted = false
+        }
+    }, [refreshUser])
 
     async function run(action) {
         setBusy(true)
@@ -99,13 +115,17 @@ export default function AccountAccess() {
 
     function apply(e) {
         e.preventDefault()
+        setActionState("pending")
         return run(async () => {
             await api.post(
                 "/auth/organizer-application",
                 { organization, reason }
             )
             await refreshUser()
+            setActionState("submitted")
             setShowForm(false)
+        }).catch(() => {
+            setActionState("idle")
         })
     }
 
@@ -115,16 +135,25 @@ export default function AccountAccess() {
     return (
         <div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8 py-12">
 
-            <div className="space-y-2 border-b border-cyan-400/15 pb-6">
-                <p className="font-mono text-xs uppercase tracking-wider text-[#38BDF8]">
-                    EventHub Account Access
-                </p>
-                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#F4F7FF]">
-                    Choose your EventHub access
-                </h1>
-                <p className="text-sm text-[#94A3B8]">
-                    Welcome, <span className="text-[#F4F7FF] font-medium">{user?.name}</span>. Choose how you want to use EventHub.
-                </p>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-cyan-400/15 pb-6">
+                <div className="space-y-2">
+                    <p className="font-mono text-xs uppercase tracking-wider text-[#38BDF8]">
+                        EventHub Account Access
+                    </p>
+                    <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#F4F7FF]">
+                        Choose your EventHub access
+                    </h1>
+                    <p className="text-sm text-[#94A3B8]">
+                        Welcome, <span className="text-[#F4F7FF] font-medium">{user?.name}</span>. Choose how you want to use EventHub.
+                    </p>
+                </div>
+
+                {syncingProfile && (
+                    <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-[#0E1424]/85 px-3 py-1 font-mono text-[11px] text-[#38BDF8]">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                        <span>Syncing profile…</span>
+                    </span>
+                )}
             </div>
 
             {error && (
@@ -369,8 +398,14 @@ export default function AccountAccess() {
                                 disabled={busy}
                                 type="submit"
                             >
-                                <Send className="h-4 w-4" />
-                                {busy ? "Submitting..." : "Submit Application"}
+                                {busy || actionState === "pending" ? (
+                                    <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+                                ) : actionState === "submitted" ? (
+                                    <CheckCircle2 className="h-4 w-4 text-[#38BDF8]" />
+                                ) : (
+                                    <Send className="h-4 w-4" />
+                                )}
+                                {busy ? "Submitting..." : actionState === "submitted" ? "Application Submitted" : "Submit Application"}
                             </button>
                         </form>
                     )}

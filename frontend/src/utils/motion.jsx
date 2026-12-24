@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 export function usePrefersReducedMotion() {
     const [reduced, setReduced] = useState(() =>
@@ -125,4 +125,79 @@ export function usePointerTilt(maxDeg = 4) {
           }
 
     return { style, onMouseMove, onMouseLeave }
+}
+
+export function useSharedIndicator(activeKey, containerRef) {
+    const [rect, setRect] = useState({ x: 0, y: 0, width: 0, height: 0, ready: false })
+    const itemRefs = useRef({})
+
+    const setItemRef = (key) => (el) => {
+        if (el) {
+            itemRefs.current[key] = el
+        } else {
+            delete itemRefs.current[key]
+        }
+    }
+
+    useLayoutEffect(() => {
+        function measure() {
+            const container = containerRef?.current
+            const activeEl = itemRefs.current[activeKey]
+            if (!container || !activeEl) {
+                setRect((prev) => (prev.ready ? { ...prev, ready: false } : prev))
+                return
+            }
+            const nextX = activeEl.offsetLeft
+            const nextY = activeEl.offsetTop
+            const nextW = activeEl.offsetWidth
+            const nextH = activeEl.offsetHeight
+            setRect({ x: nextX, y: nextY, width: nextW, height: nextH, ready: true })
+        }
+
+        measure()
+        window.addEventListener("resize", measure)
+        return () => window.removeEventListener("resize", measure)
+    }, [activeKey, containerRef])
+
+    const style = {
+        transform: `translate3d(${rect.x}px, ${rect.y}px, 0)`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+        opacity: rect.ready ? 1 : 0
+    }
+
+    return { setItemRef, style, rect, ready: rect.ready }
+}
+
+export function useDialogAccessibility(isOpen, onClose, dialogRef) {
+    const previousFocusRef = useRef(null)
+
+    useEffect(() => {
+        if (!isOpen) return
+
+        previousFocusRef.current = document.activeElement
+        const prevOverflow = document.body.style.overflow
+        document.body.style.overflow = "hidden"
+
+        const focusTimer = window.setTimeout(() => {
+            dialogRef?.current?.focus()
+        }, 10)
+
+        function handleKeyDown(e) {
+            if (e.key === "Escape") {
+                e.preventDefault()
+                onClose()
+            }
+        }
+
+        window.addEventListener("keydown", handleKeyDown)
+        return () => {
+            window.clearTimeout(focusTimer)
+            window.removeEventListener("keydown", handleKeyDown)
+            document.body.style.overflow = prevOverflow
+            if (previousFocusRef.current && typeof previousFocusRef.current.focus === "function") {
+                previousFocusRef.current.focus()
+            }
+        }
+    }, [isOpen, onClose, dialogRef])
 }

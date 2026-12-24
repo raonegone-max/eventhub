@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useParams, useNavigate, Link } from "react-router-dom"
 import { getEventById, createRSVP, deleteEvent } from "../api/axios"
 import { useAuth } from "../api/AuthContext"
 import { getEventCategory } from "../utils/eventTheme"
-import { usePointerTilt } from "../utils/motion"
+import { usePointerTilt, useDialogAccessibility } from "../utils/motion"
 import {
     Calendar,
     MapPin,
@@ -17,7 +17,8 @@ import {
     CheckCircle2,
     AlertCircle,
     ShieldCheck,
-    Users
+    Users,
+    Loader2
 } from "lucide-react"
 
 export default function EventDetail() {
@@ -25,6 +26,7 @@ export default function EventDetail() {
     const { user, isLoggedIn } = useAuth()
     const navigate = useNavigate()
     const passTilt = usePointerTilt(4)
+    const deleteDialogRef = useRef(null)
 
     const [event, setEvent] = useState(null)
     const [loading, setLoading] = useState(true)
@@ -34,6 +36,8 @@ export default function EventDetail() {
     const [deleting, setDeleting] = useState(false)
     const [showDeleteModal, setShowDeleteModal] = useState(false)
     const [copied, setCopied] = useState(false)
+
+    useDialogAccessibility(showDeleteModal, () => !deleting && setShowDeleteModal(false), deleteDialogRef)
 
     useEffect(() => {
         async function loadEvent() {
@@ -322,15 +326,34 @@ export default function EventDetail() {
                                     <button
                                         onClick={handleRSVP}
                                         disabled={rsvpLoading}
-                                        className="w-full py-3.5 px-5 rounded-lg font-semibold text-sm bg-[#2563EB] hover:bg-[#3B82F6] text-[#F4F7FF] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                                        className={`w-full py-3.5 px-5 rounded-lg font-semibold text-sm transition-all disabled:opacity-70 flex items-center justify-center gap-2 cursor-pointer ${
+                                            isSuccessRsvp
+                                                ? "bg-[#06B6D4]/20 border border-cyan-400/50 text-[#38BDF8] shadow-[0_0_18px_rgba(6,182,212,0.2)]"
+                                                : "bg-[#2563EB] hover:bg-[#3B82F6] text-[#F4F7FF] shadow-[0_0_20px_rgba(37,99,235,0.3)]"
+                                        }`}
                                     >
-                                        <Ticket className="w-4 h-4" />
-                                        <span>{rsvpLoading ? "CLAIMING PASS…" : "RSVP & GET DIGITAL PASS"}</span>
+                                        {rsvpLoading ? (
+                                            <>
+                                                <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+                                                <span>CLAIMING PASS…</span>
+                                            </>
+                                        ) : isSuccessRsvp ? (
+                                            <>
+                                                <CheckCircle2 className="w-4 h-4" />
+                                                <span>PASS CONFIRMED</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Ticket className="w-4 h-4" />
+                                                <span>RSVP &amp; GET DIGITAL PASS</span>
+                                            </>
+                                        )}
                                     </button>
 
                                     {rsvpMessage && (
                                         <div
-                                            className={`p-3.5 rounded-lg text-xs font-mono flex items-start gap-2.5 border ${
+                                            role="status"
+                                            className={`panel-swap-enter p-3.5 rounded-lg text-xs font-mono flex items-start gap-2.5 border ${
                                                 isSuccessRsvp
                                                     ? "bg-[#38BDF8]/10 border-[#38BDF8]/40 text-[#38BDF8]"
                                                     : "bg-[#080C16] border-[#6366F1]/40 text-[#F4F7FF]"
@@ -382,9 +405,21 @@ export default function EventDetail() {
 
             {/* Delete Confirmation Modal */}
             {showDeleteModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#080C16]/85 backdrop-blur-sm">
-                    <div className="slate-panel max-w-md w-full p-6 rounded-xl space-y-4">
-                        <h3 className="text-lg font-bold tracking-tight text-[#F4F7FF]">Delete Event?</h3>
+                <div
+                    className="backdrop-enter fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070912]/85 backdrop-blur-md"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget && !deleting) setShowDeleteModal(false)
+                    }}
+                >
+                    <div
+                        ref={deleteDialogRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="delete-event-heading"
+                        tabIndex={-1}
+                        className="drawer-enter slate-panel max-w-md w-full p-6 rounded-xl space-y-4 outline-none"
+                    >
+                        <h3 id="delete-event-heading" className="text-lg font-bold tracking-tight text-[#F4F7FF]">Delete Event?</h3>
                         <p className="text-[#94A3B8] text-sm leading-relaxed">
                             Are you sure you want to delete <span className="text-[#F4F7FF] font-medium">"{event.title}"</span>? All attendee RSVPs and digital passes will be revoked permanently.
                         </p>

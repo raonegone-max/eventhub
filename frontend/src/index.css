@@ -178,6 +178,74 @@
   animation: qrGlowScan 2.8s ease-in-out infinite alternate;
 }
 
+/* Click-Driven Accordion & Expandable Details (grid-template-rows reveal) */
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.26s var(--ease-engineered), opacity 0.22s var(--ease-engineered);
+}
+
+.accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-inner {
+  overflow: hidden;
+}
+
+/* Drawer / Modal & Panel Choreography */
+@keyframes backdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes drawerEntrance {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes panelSwap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.backdrop-enter {
+  animation: backdropFadeIn 0.2s var(--ease-engineered) both;
+}
+
+.drawer-enter {
+  animation: drawerEntrance 0.26s var(--ease-engineered) both;
+}
+
+.panel-swap-enter {
+  animation: panelSwap 0.24s var(--ease-engineered) both;
+}
+
+.stagger-item {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  animation: panelSwap 0.24s var(--ease-engineered) both;
+  animation-delay: calc(var(--stagger-index, 0) * 45ms);
+}
+
+.shared-pill-indicator {
+  transition: transform 0.24s var(--ease-engineered), width 0.24s var(--ease-engineered), height 0.24s var(--ease-engineered), opacity 0.18s var(--ease-engineered);
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -216,8 +284,19 @@
   }
 
   .animate-scanline,
-  .qr-scan-highlight {
+  .qr-scan-highlight,
+  .backdrop-enter,
+  .drawer-enter,
+  .panel-swap-enter,
+  .stagger-item {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .accordion-panel,
+  .shared-pill-indicator {
+    transition: none !important;
   }
 
   .ticket-stage,

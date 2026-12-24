@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { useSearchParams, Link } from "react-router-dom"
 import { getEvents } from "../api/axios"
 import { useAuth } from "../api/AuthContext"
 import TicketCard from "../components/TicketCard"
+import EventDetailDrawer from "../components/EventDetailDrawer"
 import { EVENT_CATEGORIES, getEventCategory } from "../utils/eventTheme"
-import { RevealSection } from "../utils/motion"
+import { RevealSection, useSharedIndicator } from "../utils/motion"
 import {
     Search,
     Plus,
@@ -24,6 +25,12 @@ export default function EventsList() {
     const [selectedTab, setSelectedTab] = useState("all") // all, upcoming, today
     const [selectedCategory, setSelectedCategory] = useState("all")
     const [sortBy, setSortBy] = useState("soonest") // soonest, latest, title
+    const [selectedEvent, setSelectedEvent] = useState(null)
+
+    const catBarRef = useRef(null)
+    const tabBarRef = useRef(null)
+    const catIndicator = useSharedIndicator(selectedCategory, catBarRef)
+    const tabIndicator = useSharedIndicator(selectedTab, tabBarRef)
 
     useEffect(() => {
         async function loadEvents() {
@@ -136,19 +143,25 @@ export default function EventsList() {
                 )}
             </div>
 
-            {/* Category Filter Pills */}
-            <div className="mt-6 flex flex-wrap items-center gap-2">
+            {/* Category Filter Pills with Shared FLIP Indicator */}
+            <div ref={catBarRef} className="relative mt-6 flex flex-wrap items-center gap-2">
+                <span
+                    aria-hidden="true"
+                    style={catIndicator.style}
+                    className="shared-pill-indicator pointer-events-none absolute top-0 left-0 rounded-md bg-[#2563EB] shadow-[0_0_16px_rgba(37,99,235,0.35)]"
+                />
                 {EVENT_CATEGORIES.map((cat) => {
                     const active = selectedCategory === cat.id
                     return (
                         <button
                             key={cat.id}
+                            ref={catIndicator.setItemRef(cat.id)}
                             type="button"
                             onClick={() => setSelectedCategory(cat.id)}
-                            className={`px-3 py-1.5 rounded-md font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
+                            className={`relative z-10 px-3 py-1.5 rounded-md font-mono text-[11px] font-semibold uppercase tracking-wider border transition-colors cursor-pointer ${
                                 active
-                                    ? "bg-[#2563EB] text-[#F4F7FF] border border-[#2563EB]"
-                                    : "bg-[#0E1424] text-[#94A3B8] hover:text-[#F4F7FF] border border-slate-400/16 hover:border-[#3B82F6]"
+                                    ? "text-[#F4F7FF] border-transparent"
+                                    : "bg-[#0E1424]/75 text-[#94A3B8] hover:text-[#F4F7FF] border-cyan-400/15 hover:border-cyan-400/40"
                             }`}
                         >
                             {cat.label}
@@ -169,7 +182,7 @@ export default function EventsList() {
                             placeholder="Filter by title, venue, or host..."
                             value={searchTerm}
                             onChange={handleSearchChange}
-                            className="w-full pl-10 pr-10 py-2.5 rounded-lg bg-[#0E1424] border border-slate-400/16 text-[#F4F7FF] placeholder-[#94A3B8] text-sm focus:outline-none focus:border-[#3B82F6] transition-colors"
+                            className="w-full pl-10 pr-10 py-2.5 rounded-lg bg-[#0E1424]/85 border border-cyan-400/18 text-[#F4F7FF] placeholder-[#94A3B8] text-sm focus:outline-none focus:border-[#38BDF8] transition-colors"
                         />
                         {searchTerm && (
                             <button
@@ -182,33 +195,44 @@ export default function EventsList() {
                         )}
                     </div>
 
-                    {/* Time Filter Tabs */}
-                    <div className="md:col-span-4 flex items-center bg-[#0E1424] p-1 rounded-lg border border-slate-400/16">
+                    {/* Time Filter Tabs with Shared FLIP Indicator */}
+                    <div ref={tabBarRef} className="relative md:col-span-4 flex items-center bg-[#0E1424]/85 p-1 rounded-lg border border-cyan-400/18">
+                        <span
+                            aria-hidden="true"
+                            style={tabIndicator.style}
+                            className="shared-pill-indicator pointer-events-none absolute top-0 left-0 rounded-md bg-[#2563EB] shadow-[0_0_14px_rgba(37,99,235,0.35)]"
+                        />
                         <button
+                            ref={tabIndicator.setItemRef("all")}
+                            type="button"
                             onClick={() => setSelectedTab("all")}
-                            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                            className={`relative z-10 flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                                 selectedTab === "all"
-                                    ? "bg-[#2563EB] text-[#F4F7FF] font-semibold"
+                                    ? "text-[#F4F7FF] font-semibold"
                                     : "text-[#94A3B8] hover:text-[#F4F7FF]"
                             }`}
                         >
                             All Events
                         </button>
                         <button
+                            ref={tabIndicator.setItemRef("upcoming")}
+                            type="button"
                             onClick={() => setSelectedTab("upcoming")}
-                            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                            className={`relative z-10 flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                                 selectedTab === "upcoming"
-                                    ? "bg-[#2563EB] text-[#F4F7FF] font-semibold"
+                                    ? "text-[#F4F7FF] font-semibold"
                                     : "text-[#94A3B8] hover:text-[#F4F7FF]"
                             }`}
                         >
                             Upcoming
                         </button>
                         <button
+                            ref={tabIndicator.setItemRef("today")}
+                            type="button"
                             onClick={() => setSelectedTab("today")}
-                            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                            className={`relative z-10 flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                                 selectedTab === "today"
-                                    ? "bg-[#2563EB] text-[#F4F7FF] font-semibold"
+                                    ? "text-[#F4F7FF] font-semibold"
                                     : "text-[#94A3B8] hover:text-[#F4F7FF]"
                             }`}
                         >
@@ -221,7 +245,7 @@ export default function EventsList() {
                         <select
                             value={sortBy}
                             onChange={(e) => setSortBy(e.target.value)}
-                            className="w-full py-2.5 px-3 rounded-lg bg-[#0E1424] border border-slate-400/16 text-[#F4F7FF] text-xs font-medium focus:outline-none focus:border-[#3B82F6] transition-colors cursor-pointer appearance-none"
+                            className="w-full py-2.5 px-3 rounded-lg bg-[#0E1424]/85 border border-cyan-400/18 text-[#F4F7FF] text-xs font-medium focus:outline-none focus:border-[#38BDF8] transition-colors cursor-pointer appearance-none"
                         >
                             <option value="soonest">Sort: Soonest</option>
                             <option value="latest">Sort: Latest</option>
@@ -263,9 +287,16 @@ export default function EventsList() {
                         ))}
                     </div>
                 ) : filteredEvents.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div
+                        key={`${selectedCategory}-${selectedTab}-${sortBy}`}
+                        className="panel-swap-enter grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+                    >
                         {filteredEvents.map((event) => (
-                            <TicketCard key={event._id} event={event} />
+                            <TicketCard
+                                key={event._id}
+                                event={event}
+                                onSelect={setSelectedEvent}
+                            />
                         ))}
                     </div>
                 ) : (
@@ -298,6 +329,11 @@ export default function EventsList() {
                     </div>
                 )}
             </RevealSection>
+
+            <EventDetailDrawer
+                event={selectedEvent}
+                onClose={() => setSelectedEvent(null)}
+            />
         </div>
     )
 }

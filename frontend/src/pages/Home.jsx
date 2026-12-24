@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react"
 import { useAuth } from "../api/AuthContext"
 import { getEvents } from "../api/axios"
 import TicketCard from "../components/TicketCard"
+import EventDetailDrawer from "../components/EventDetailDrawer"
 import { RevealSection, usePointerTilt } from "../utils/motion"
 import {
     Calendar,
@@ -15,13 +16,18 @@ import {
     Ticket,
     Users,
     CheckCircle2,
-    Zap
+    Zap,
+    ChevronDown
 } from "lucide-react"
 
 export default function Home() {
     const { isLoggedIn, isOrganizer } = useAuth()
     const [recentEvents, setRecentEvents] = useState([])
     const [loading, setLoading] = useState(true)
+    const [activePassIndex, setActivePassIndex] = useState(0)
+    const [passExpanded, setPassExpanded] = useState(false)
+    const [activityOpen, setActivityOpen] = useState(false)
+    const [selectedEvent, setSelectedEvent] = useState(null)
     const stackTilt = usePointerTilt(5)
 
     useEffect(() => {
@@ -46,23 +52,65 @@ export default function Home() {
             ? "/account-access"
             : "/register"
 
-    const frontPass = recentEvents[0] || {
+    const primaryPassData = recentEvents[0] || {
         _id: "EVH-2026-881",
         title: "HACKATHON 2026",
         date: "2026-12-11T09:00:00.000Z",
         location: "VIPS · Campus Arena"
     }
-    const backPass = recentEvents[1] || {
-        title: "CAMPUS MUSIC FEST"
+    const secondaryPassData = recentEvents[1] || {
+        _id: "FEST-402",
+        title: "CAMPUS MUSIC FEST",
+        date: "2026-12-12T18:30:00.000Z",
+        location: "Main Amphitheater"
     }
 
-    const frontDateObj = new Date(frontPass.date)
+    const activePass = activePassIndex === 0 ? primaryPassData : secondaryPassData
+    const queuedPass = activePassIndex === 0 ? secondaryPassData : primaryPassData
+
+    const frontDateObj = new Date(activePass.date)
     const frontDateStr = !isNaN(frontDateObj.getTime())
         ? frontDateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toUpperCase()
         : "DEC 11, 2026"
-    const frontPassId = frontPass._id?.startsWith("EVH-")
-        ? `PASS-${frontPass._id}`
-        : `PASS-${(frontPass._id || "EVH-2026-881").slice(-8).toUpperCase()}`
+    const formatPassId = (ev, fallbackId) =>
+        ev?._id?.startsWith("EVH-") || ev?._id?.startsWith("FEST-")
+            ? `PASS-${ev._id}`
+            : `PASS-${(ev?._id || fallbackId).slice(-8).toUpperCase()}`
+
+    const frontPassId = formatPassId(activePass, activePassIndex === 0 ? "EVH-2026-881" : "FEST-402")
+    const backPassId = formatPassId(queuedPass, activePassIndex === 0 ? "FEST-402" : "EVH-2026-881")
+
+    const liveFeedItems = [
+        {
+            initials: "A",
+            actor: "aryan",
+            action: "+ 42 others joined",
+            event: primaryPassData.title,
+            time: "1m ago",
+            tone: "from-[#2563EB] to-[#06B6D4]"
+        },
+        {
+            initials: "M",
+            actor: "meera",
+            action: "checked in at Gate A",
+            event: secondaryPassData.title,
+            time: "4m ago",
+            tone: "from-[#6366F1] to-[#3B82F6]"
+        },
+        {
+            initials: "S",
+            actor: "siddharth",
+            action: "claimed QR pass for",
+            event: recentEvents[2]?.title || "AI & Robotics Seminar",
+            time: "9m ago",
+            tone: "from-[#0EA5E9] to-[#2563EB]"
+        }
+    ]
+
+    function handleTogglePassStack() {
+        setActivePassIndex((prev) => (prev === 0 ? 1 : 0))
+        setPassExpanded(true)
+    }
 
     return (
         <div className="text-[#F4F7FF]">
@@ -88,11 +136,64 @@ export default function Home() {
                 <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-10 md:pt-16 md:pb-12">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
 
-                        {/* Left (cols 1-6): Pill, Headline, Subtitle, CTAs, Metric Row */}
+                        {/* Left (cols 1-6): Interactive Live Activity Toggle, Headline, Subtitle, CTAs, Metric Row */}
                         <div className="lg:col-span-6 space-y-6">
-                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0C1D2E]/85 backdrop-blur-md border border-teal-400/35 text-xs font-medium text-[#CBD5E1] shadow-[0_0_20px_rgba(20,184,166,0.12)]">
-                                <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                                <span>Live Campus Discoveries</span>
+                            <div>
+                                <button
+                                    type="button"
+                                    aria-expanded={activityOpen}
+                                    onClick={() => setActivityOpen((open) => !open)}
+                                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0C1D2E]/85 backdrop-blur-md border border-teal-400/35 hover:border-cyan-400/65 text-xs font-medium text-[#CBD5E1] shadow-[0_0_20px_rgba(20,184,166,0.12)] transition-all cursor-pointer"
+                                >
+                                    <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                                    <span>Live Campus Discoveries</span>
+                                    <ChevronDown className={`w-3.5 h-3.5 text-[#38BDF8] transition-transform duration-200 ${activityOpen ? "rotate-180" : ""}`} />
+                                </button>
+
+                                {/* Click-driven Live Activity expandable feed drawer */}
+                                <div className="accordion-panel" data-open={activityOpen ? "true" : "false"}>
+                                    <div className="accordion-inner">
+                                        {activityOpen && (
+                                            <div className="mt-3 rounded-xl bg-[#0E1424]/88 backdrop-blur-md border border-cyan-400/25 p-4 space-y-3 shadow-[0_14px_32px_-12px_rgba(37,99,235,0.3)]">
+                                                <div className="flex items-center justify-between border-b border-slate-400/15 pb-2.5">
+                                                    <div className="inline-flex items-center gap-2">
+                                                        <span className="w-2 h-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.95)] animate-pulse motion-reduce:animate-none" />
+                                                        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8]">
+                                                            Live Activity Feed
+                                                        </span>
+                                                    </div>
+                                                    <span className="font-mono text-[10px] text-[#94A3B8]">
+                                                        REAL-TIME CHECK-INS
+                                                    </span>
+                                                </div>
+
+                                                <ul className="space-y-2">
+                                                    {liveFeedItems.map((item, idx) => (
+                                                        <li
+                                                            key={item.actor}
+                                                            style={{ "--stagger-index": idx }}
+                                                            className="stagger-item flex items-center justify-between gap-3 rounded-lg bg-[#070912]/65 border border-slate-400/12 px-3 py-2 text-xs"
+                                                        >
+                                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                                <span className={`w-6 h-6 rounded-full bg-gradient-to-br ${item.tone} shrink-0 flex items-center justify-center font-mono text-[10px] font-bold text-white`}>
+                                                                    {item.initials}
+                                                                </span>
+                                                                <p className="truncate text-[#CBD5E1]">
+                                                                    <strong className="text-[#F4F7FF]">{item.actor}</strong>{" "}
+                                                                    <span className="text-[#94A3B8]">{item.action}</span>{" "}
+                                                                    <span className="font-medium text-[#38BDF8]">{item.event}</span>
+                                                                </p>
+                                                            </div>
+                                                            <span className="font-mono text-[10px] text-[#94A3B8] shrink-0">
+                                                                {item.time}
+                                                            </span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
                             </div>
 
                             <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-[#F4F7FF] leading-[1.06]">
@@ -147,13 +248,13 @@ export default function Home() {
                             </div>
                         </div>
 
-                        {/* Right (cols 7-12): Angled 3-Layer Dual-Ticket Stack */}
-                        <div className="lg:col-span-6 flex justify-center lg:justify-end">
+                        {/* Right (cols 7-12): Click-Interactive Angled 3-Layer Dual-Ticket Stack */}
+                        <div className="lg:col-span-6 flex flex-col items-center lg:items-end">
                             <div
                                 onMouseMove={stackTilt.onMouseMove}
                                 onMouseLeave={stackTilt.onMouseLeave}
                                 style={stackTilt.style}
-                                className="ticket-stage relative w-full max-w-lg pt-10 pb-10 sm:pr-4"
+                                className="ticket-stage relative w-full max-w-lg pt-10 pb-8 sm:pr-4"
                             >
                                 {/* Ambient cyan/cobalt aura directly behind tilted tickets */}
                                 <div
@@ -170,35 +271,47 @@ export default function Home() {
                                     <span>ACTIVE PASS VERIFIED</span>
                                 </div>
 
-                                {/* Back-Right Dark Pass Tilted Downward (QR peeking bottom-right) */}
+                                {/* Back-Right Dark Pass (fans wider when clicked) */}
                                 <div
                                     aria-hidden="true"
-                                    className="hidden sm:flex items-end justify-end absolute top-14 left-10 right-0 h-52 rounded-2xl bg-[#0D1322]/90 border border-slate-400/15 p-5 rotate-[5deg] shadow-[0_20px_50px_rgba(2,6,23,0.7)]"
+                                    className={`hidden sm:flex items-end justify-end absolute top-14 left-10 right-0 h-52 rounded-2xl bg-[#0D1322]/90 border border-slate-400/15 p-5 shadow-[0_20px_50px_rgba(2,6,23,0.7)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                        passExpanded ? "rotate-[9deg] translate-x-3 translate-y-2" : "rotate-[5deg]"
+                                    }`}
                                 >
                                     <div className="p-1.5 rounded-md bg-white/10 border border-slate-400/20 opacity-45">
                                         <QrCode className="w-9 h-9 text-[#94A3B8]" />
                                     </div>
                                 </div>
 
-                                {/* Secondary Stacked Pass Behind ("CAMPUS MUSIC FEST") */}
+                                {/* Secondary Stacked Pass Behind (swaps with active front pass on click) */}
                                 <div
                                     aria-hidden="true"
-                                    className="hidden sm:flex flex-col justify-between absolute top-7 left-3 right-6 h-52 rounded-2xl bg-gradient-to-br from-[#231F4B]/85 via-[#141735]/90 to-[#0B1024]/95 backdrop-blur-lg border border-indigo-400/30 p-5 -rotate-[7deg] shadow-[0_18px_45px_rgba(2,6,23,0.65)]"
+                                    className={`hidden sm:flex flex-col justify-between absolute top-7 left-3 right-6 h-52 rounded-2xl bg-gradient-to-br from-[#231F4B]/85 via-[#141735]/90 to-[#0B1024]/95 backdrop-blur-lg border border-indigo-400/30 p-5 shadow-[0_18px_45px_rgba(2,6,23,0.65)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                        passExpanded ? "-rotate-[10deg] -translate-x-2 -translate-y-2" : "-rotate-[7deg]"
+                                    }`}
                                 >
                                     <div className="flex items-center justify-between pl-14">
                                         <span className="font-sans text-xs sm:text-sm font-bold tracking-wide text-[#E2E8F0] uppercase truncate pr-28">
-                                            {backPass.title}
+                                            {queuedPass.title}
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between font-mono text-[10px] text-[#94A3B8]/80 border-t border-dashed border-indigo-300/20 pt-3">
-                                        <span>PASS-FEST-402</span>
-                                        <span>AMPHITHEATER</span>
+                                        <span>{backPassId}</span>
+                                        <span>{queuedPass.location}</span>
                                     </div>
                                 </div>
 
-                                {/* Primary Front Ticket Pass ("HACKATHON 2026") Angled -6deg */}
-                                <div className="ticket-sheen relative z-20 mt-8 sm:-rotate-[6deg] rounded-2xl bg-gradient-to-br from-[#17355E]/88 via-[#102344]/90 to-[#0A162D]/94 backdrop-blur-xl border border-[rgba(56,189,248,0.55)] shadow-[0_0_40px_rgba(6,182,212,0.28),0_24px_54px_rgba(2,6,23,0.75),inset_0_1px_0_rgba(255,255,255,0.16)] overflow-hidden">
-                                    <div className="grid grid-cols-12 items-stretch">
+                                {/* Interactive Front Ticket Pass Button (click to cycle & fan stack) */}
+                                <button
+                                    type="button"
+                                    onClick={handleTogglePassStack}
+                                    aria-expanded={passExpanded}
+                                    aria-label={`Active pass ${activePass.title}. Click to cycle pass stack and inspect gate details.`}
+                                    className={`ticket-sheen relative z-20 mt-8 w-full text-left rounded-2xl bg-gradient-to-br from-[#17355E]/88 via-[#102344]/90 to-[#0A162D]/94 backdrop-blur-xl border border-[rgba(56,189,248,0.55)] shadow-[0_0_40px_rgba(6,182,212,0.28),0_24px_54px_rgba(2,6,23,0.75),inset_0_1px_0_rgba(255,255,255,0.16)] overflow-hidden transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+                                        passExpanded ? "sm:-rotate-[3deg]" : "sm:-rotate-[6deg]"
+                                    }`}
+                                >
+                                    <div key={frontPassId} className="panel-swap-enter grid grid-cols-12 items-stretch">
 
                                         {/* Left Barcode Strip + Semicircular Ticket Notch */}
                                         <div className="col-span-3 relative border-r border-dashed border-cyan-300/30 bg-[#081326]/55 p-4 flex flex-col items-center justify-center">
@@ -221,7 +334,7 @@ export default function Home() {
                                                     {frontPassId}
                                                 </span>
                                                 <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#F4F7FF] uppercase leading-tight line-clamp-2">
-                                                    {frontPass.title}
+                                                    {activePass.title}
                                                 </h2>
                                             </div>
 
@@ -230,7 +343,7 @@ export default function Home() {
                                                     {frontDateStr}
                                                 </p>
                                                 <p className="text-[#94A3B8] truncate">
-                                                    {frontPass.location}
+                                                    {activePass.location}
                                                 </p>
                                             </div>
                                         </div>
@@ -253,6 +366,49 @@ export default function Home() {
                                         </div>
 
                                     </div>
+                                </button>
+                            </div>
+
+                            {/* Expandable Pass-Details Strip (revealed on ticket click) */}
+                            <div className="w-full max-w-lg accordion-panel" data-open={passExpanded ? "true" : "false"}>
+                                <div className="accordion-inner">
+                                    {passExpanded && (
+                                        <div className="panel-swap-enter mt-1 rounded-xl bg-[#0E1424]/90 backdrop-blur-md border border-cyan-400/30 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono">
+                                                <span className="text-[#94A3B8]">
+                                                    GATE: <strong className="text-[#F4F7FF]">{activePassIndex === 0 ? "NORTH-A2" : "AMPHI-B1"}</strong>
+                                                </span>
+                                                <span className="text-[#94A3B8]">
+                                                    ID: <strong className="text-[#38BDF8]">{frontPassId}</strong>
+                                                </span>
+                                                <span className="inline-flex items-center gap-1.5 text-[#38BDF8]">
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4]" />
+                                                    QR READY
+                                                </span>
+                                            </div>
+
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={handleTogglePassStack}
+                                                    className="px-2.5 py-1 rounded-md border border-cyan-400/20 bg-[#070912]/80 font-mono text-[11px] text-[#CBD5E1] hover:border-cyan-400/50 cursor-pointer"
+                                                >
+                                                    Switch Pass
+                                                </button>
+                                                <Link
+                                                    to={
+                                                        activePass._id?.startsWith("EVH-") || activePass._id?.startsWith("FEST-")
+                                                            ? "/events"
+                                                            : `/events/${activePass._id}`
+                                                    }
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#2563EB] hover:bg-[#3B82F6] text-[11px] font-semibold text-white transition-colors"
+                                                >
+                                                    <span>Open Pass</span>
+                                                    <ArrowRight className="w-3 h-3" />
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -287,7 +443,12 @@ export default function Home() {
                     ) : recentEvents.length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                             {recentEvents.map((event) => (
-                                <TicketCard key={event._id} event={event} compact />
+                                <TicketCard
+                                    key={event._id}
+                                    event={event}
+                                    compact
+                                    onSelect={setSelectedEvent}
+                                />
                             ))}
                         </div>
                     ) : (
@@ -393,6 +554,10 @@ export default function Home() {
                     </div>
                 </RevealSection>
             </section>
+            <EventDetailDrawer
+                event={selectedEvent}
+                onClose={() => setSelectedEvent(null)}
+            />
         </div>
     )
 }

@@ -12,7 +12,8 @@ import {
     CheckCircle2,
     XCircle,
     Clock,
-    Users
+    Users,
+    Loader2
 } from "lucide-react"
 
 const buttonClass =
@@ -24,6 +25,7 @@ export default function AdminApplications() {
     const [page, setPage] = useState(1)
     const [totalPages, setTotalPages] = useState(1)
     const [busy, setBusy] = useState(false)
+    const [reviewState, setReviewState] = useState({})
     const [error, setError] = useState("")
     const [notes, setNotes] = useState({})
     const [success, setSuccess] = useState("")
@@ -61,6 +63,7 @@ export default function AdminApplications() {
         }
 
         setBusy(true)
+        setReviewState(old => ({ ...old, [id]: decision }))
         setError("")
         setSuccess("")
 
@@ -77,6 +80,11 @@ export default function AdminApplications() {
                 "Unable to review application"
             )
         } finally {
+            setReviewState(old => {
+                const next = { ...old }
+                delete next[id]
+                return next
+            })
             setBusy(false)
         }
     }
@@ -277,17 +285,23 @@ export default function AdminApplications() {
                                                     <button
                                                         disabled={busy}
                                                         onClick={() => review(user.id, "approved")}
-                                                        className="py-2 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-[#F4F7FF] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                                                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-[#F4F7FF] font-semibold transition-all disabled:opacity-50 cursor-pointer"
                                                     >
-                                                        Approve
+                                                        {reviewState[user.id] === "approved" && (
+                                                            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                                                        )}
+                                                        <span>{reviewState[user.id] === "approved" ? "Approving..." : "Approve"}</span>
                                                     </button>
 
                                                     <button
                                                         disabled={busy}
                                                         onClick={() => review(user.id, "rejected")}
-                                                        className="py-2 rounded-lg border border-rose-500/35 bg-rose-500/10 text-rose-300 font-semibold hover:bg-rose-500/20 transition-colors disabled:opacity-50 cursor-pointer"
+                                                        className="inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-rose-500/35 bg-rose-500/10 text-rose-300 font-semibold hover:bg-rose-500/20 transition-all disabled:opacity-50 cursor-pointer"
                                                     >
-                                                        Reject
+                                                        {reviewState[user.id] === "rejected" && (
+                                                            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                                                        )}
+                                                        <span>{reviewState[user.id] === "rejected" ? "Rejecting..." : "Reject"}</span>
                                                     </button>
                                                 </div>
                                             </>

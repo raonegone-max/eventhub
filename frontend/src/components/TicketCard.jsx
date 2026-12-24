@@ -4,7 +4,8 @@ import { getEventCategory } from "../utils/eventTheme"
 
 export default function TicketCard({
     event,
-    compact = false
+    compact = false,
+    onSelect
 }) {
     if (!event) return null
 
@@ -25,11 +26,22 @@ export default function TicketCard({
     const isPreviewMock = eventId === "preview-id"
     const countValue = event.attendeeCount ?? event.capacity
 
+    function handleCardClick(e) {
+        if (isPreviewMock) {
+            e.preventDefault()
+            return
+        }
+        if (onSelect && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+            e.preventDefault()
+            onSelect(event)
+        }
+    }
+
     return (
         <Link
             to={isPreviewMock ? "#" : `/events/${eventId}`}
-            onClick={isPreviewMock ? (e) => e.preventDefault() : undefined}
-            className="slate-card-interactive group rounded-xl p-4 flex flex-col justify-between gap-3.5"
+            onClick={handleCardClick}
+            className="slate-card-interactive group rounded-xl p-4 flex flex-col justify-between gap-3.5 text-left"
         >
             <div className="flex items-start gap-3.5">
                 {/* Left Photo Thumbnail */}

@@ -1,6 +1,7 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useAuth } from "../api/AuthContext"
+import { useSharedIndicator } from "../utils/motion"
 
 import {
     LogOut,
@@ -11,15 +12,29 @@ import {
 } from "lucide-react"
 
 export default function Navbar() {
-    const { user, isLoggedIn, isOrganizer, logout, switchRole } = useAuth()
+    const { user, loading: authLoading, isLoggedIn, isOrganizer, logout, switchRole } = useAuth()
 
     const location = useLocation()
     const navigate = useNavigate()
+    const navRef = useRef(null)
 
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
     const [switching, setSwitching] = useState(false)
 
     const isActive = (path) => location.pathname === path
+
+    const activeNavKey =
+        location.pathname === "/events/create"
+            ? "host"
+            : location.hash === "#features"
+                ? "features"
+                : location.hash === "#pricing"
+                    ? "pricing"
+                    : location.pathname === "/" || location.pathname.startsWith("/events")
+                        ? "explore"
+                        : null
+
+    const navIndicator = useSharedIndicator(activeNavKey, navRef)
 
     const hostPath = isOrganizer
         ? "/events/create"
@@ -81,54 +96,74 @@ export default function Navbar() {
                         </span>
                     </Link>
 
-                    {/* Center Navigation Links with Active Dot Indicator */}
-                    <nav className="hidden md:flex items-center gap-8">
+                    {/* Center Navigation Links with Shared-Element Indicator */}
+                    <nav ref={navRef} className="relative hidden md:flex items-center gap-8">
+                        <span
+                            aria-hidden="true"
+                            style={{
+                                transform: `translate3d(${navIndicator.ready ? Math.round(navIndicator.rect.x + navIndicator.rect.width / 2 - 14) : 0}px, 0, 0)`,
+                                opacity: activeNavKey && navIndicator.ready ? 1 : 0
+                            }}
+                            className="shared-pill-indicator pointer-events-none absolute -bottom-2 left-0 w-7 h-0.5 rounded-full bg-[#38BDF8] shadow-[0_0_12px_rgba(56,189,248,0.95)]"
+                        />
+
                         <Link
+                            ref={navIndicator.setItemRef("explore")}
                             to="/events"
                             className={`relative py-1 text-sm font-medium transition-colors ${
-                                isActive("/events") || isActive("/")
+                                activeNavKey === "explore"
                                     ? "text-[#F4F7FF]"
                                     : "text-[#94A3B8] hover:text-[#F4F7FF]"
                             }`}
                         >
                             <span>Explore Events</span>
-                            {(isActive("/events") || isActive("/")) && (
-                                <span className="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#38BDF8] shadow-[0_0_10px_rgba(56,189,248,0.9)]" />
-                            )}
                         </Link>
 
                         <Link
+                            ref={navIndicator.setItemRef("host")}
                             to={hostPath}
                             className={`relative py-1 text-sm font-medium transition-colors ${
-                                isActive("/events/create")
+                                activeNavKey === "host"
                                     ? "text-[#F4F7FF]"
                                     : "text-[#94A3B8] hover:text-[#F4F7FF]"
                             }`}
                         >
                             <span>Host an Event</span>
-                            {isActive("/events/create") && (
-                                <span className="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#38BDF8] shadow-[0_0_10px_rgba(56,189,248,0.9)]" />
-                            )}
                         </Link>
 
                         <Link
+                            ref={navIndicator.setItemRef("features")}
                             to="/#features"
-                            className="text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] transition-colors"
+                            className={`py-1 text-sm font-medium transition-colors ${
+                                activeNavKey === "features"
+                                    ? "text-[#F4F7FF]"
+                                    : "text-[#94A3B8] hover:text-[#F4F7FF]"
+                            }`}
                         >
                             Features
                         </Link>
 
                         <Link
+                            ref={navIndicator.setItemRef("pricing")}
                             to="/#pricing"
-                            className="text-sm font-medium text-[#94A3B8] hover:text-[#F4F7FF] transition-colors"
+                            className={`py-1 text-sm font-medium transition-colors ${
+                                activeNavKey === "pricing"
+                                    ? "text-[#F4F7FF]"
+                                    : "text-[#94A3B8] hover:text-[#F4F7FF]"
+                            }`}
                         >
                             Pricing
                         </Link>
                     </nav>
 
-                    {/* Right Side Controls */}
+                    {/* Right Side Controls (Non-blocking hydration skeleton) */}
                     <div className="hidden md:flex items-center gap-4">
-                        {isLoggedIn ? (
+                        {authLoading ? (
+                            <div aria-hidden="true" className="flex items-center gap-2.5">
+                                <div className="h-8 w-24 rounded-lg bg-[#0E1424] border border-cyan-400/15 animate-pulse motion-reduce:animate-none" />
+                                <div className="h-8 w-20 rounded-lg bg-[#0E1424] border border-cyan-400/15 animate-pulse motion-reduce:animate-none" />
+                            </div>
+                        ) : isLoggedIn ? (
                             <div className="flex items-center gap-3">
                                 <Link
                                     to="/my-rsvps"

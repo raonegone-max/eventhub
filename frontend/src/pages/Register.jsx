@@ -17,7 +17,10 @@ import {
     EyeOff,
     UserPlus,
     GraduationCap,
-    ShieldCheck
+    ShieldCheck,
+    Loader2,
+    CheckCircle2,
+    RefreshCw
 } from "lucide-react"
 
 export default function Register() {
@@ -28,15 +31,19 @@ export default function Register() {
     const [role, setRole] = useState("student")
     const [showPassword, setShowPassword] = useState(false)
     const [error, setError] = useState("")
+    const [submitPhase, setSubmitPhase] = useState("idle")
     const [submitting, setSubmitting] = useState(false)
 
-    const { register, loginWithGoogle } = useAuth()
+    const { register, loginWithGoogle, authError, clearAuthError } = useAuth()
     const navigate = useNavigate()
 
     async function handleSubmit(e) {
         e.preventDefault()
+        if (submitting) return
+        clearAuthError()
         setError("")
         setSubmitting(true)
+        setSubmitPhase("pending")
 
         try {
             const success = await register({
@@ -47,14 +54,17 @@ export default function Register() {
             })
 
             if (success) {
+                setSubmitPhase("verified")
                 navigate("/account-access", {
                     replace: true,
                     state: { apply: role === "organizer" }
                 })
             } else {
-                setError("Registration failed. Check your details or use another email.")
+                setSubmitPhase("idle")
+                setError(authError || "Registration failed. Check your details or use another email.")
             }
         } catch (err) {
+            setSubmitPhase("idle")
             setError("Something went wrong during registration.")
         } finally {
             setSubmitting(false)
@@ -62,8 +72,11 @@ export default function Register() {
     }
 
     async function handleGoogleSuccess(response) {
+        if (submitting) return
+        clearAuthError()
         setError("")
         setSubmitting(true)
+        setSubmitPhase("pending")
 
         try {
             const success = await loginWithGoogle(
@@ -72,22 +85,27 @@ export default function Register() {
             )
 
             if (success) {
+                setSubmitPhase("verified")
                 navigate("/account-access", {
                     replace: true,
                     state: { apply: role === "organizer" }
                 })
             } else {
-                setError("Google sign-up failed.")
+                setSubmitPhase("idle")
+                setError(authError || "Google sign-up failed.")
             }
         } catch (err) {
+            setSubmitPhase("idle")
             setError("Google sign-up failed.")
         } finally {
             setSubmitting(false)
         }
     }
 
+    const activeError = error || authError
+
     const inputClass =
-        "w-full rounded-lg border border-slate-400/16 bg-[#080C16] py-2.5 pl-10 pr-4 text-sm text-[#F4F7FF] placeholder-[#94A3B8] outline-none focus:border-[#3B82F6] transition-colors"
+        "w-full rounded-lg border border-cyan-400/20 bg-[#070912]/85 py-2.5 pl-10 pr-4 text-sm text-[#F4F7FF] placeholder-[#94A3B8] outline-none focus:border-[#38BDF8] focus:shadow-[0_0_14px_rgba(6,182,212,0.16)] transition-all"
 
     return (
         <div className="mx-auto max-w-lg px-4 py-14">
@@ -115,10 +133,21 @@ export default function Register() {
                     </p>
                 </div>
 
-                {error && (
-                    <p role="alert" className="rounded-lg border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
-                        {error}
-                    </p>
+                {activeError && (
+                    <div role="alert" className="flex items-start justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
+                        <span>{activeError}</span>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setError("")
+                                clearAuthError()
+                            }}
+                            className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-rose-300 hover:text-white cursor-pointer shrink-0"
+                        >
+                            <RefreshCw className="h-3 w-3" />
+                            Retry
+                        </button>
+                    </div>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -240,10 +269,28 @@ export default function Register() {
                     <button
                         type="submit"
                         disabled={submitting}
-                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] py-3 text-sm font-semibold text-[#F4F7FF] transition-colors disabled:opacity-50 cursor-pointer"
+                        className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-semibold text-[#F4F7FF] transition-all disabled:opacity-70 cursor-pointer ${
+                            submitPhase === "verified"
+                                ? "bg-[#06B6D4] text-[#070912]"
+                                : "bg-[#2563EB] hover:bg-[#3B82F6] shadow-[0_0_20px_rgba(37,99,235,0.3)]"
+                        }`}
                     >
-                        <UserPlus className="h-4 w-4" />
-                        {submitting ? "Creating account..." : "Create Account"}
+                        {submitPhase === "verified" ? (
+                            <>
+                                <CheckCircle2 className="h-4 w-4" />
+                                <span>Account Created · Redirecting...</span>
+                            </>
+                        ) : submitting ? (
+                            <>
+                                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+                                <span>Creating account...</span>
+                            </>
+                        ) : (
+                            <>
+                                <UserPlus className="h-4 w-4" />
+                                <span>Create Account</span>
+                            </>
+                        )}
                     </button>
                 </form>
 
